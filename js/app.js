@@ -8858,6 +8858,7 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
             <li>• สะสม <strong>เศษเสี้ยวสัจธรรม (5 แบบ)</strong>, <strong>คีย์เวิร์ดฮีลใจ (20 ข้อความ)</strong>, และปลดล็อก <strong>ฉากจบ 10 แบบ</strong></li>
             <li>• เปิดดู <strong>สมุดสะท้อนตัวตน</strong> เพื่ออ่านบทวิเคราะห์ตัวตนจากการตอบแต่ละตอนและภาพรวมทั้งเกม</li>
             <li>• <strong>Local Storage:</strong> เลเวลเข้าใจตัวเองของมูน่าบนอุปกรณ์นี้จะอัปขึ้นตามจำนวนรอบที่กดเล่น!</li>
+            <li>• <strong>Astrology Skill Tree:</strong> ใช้ Skill Point เพิ่มระดับสกิลใน 4 สาย เมื่อสกิลก่อนหน้าถึง Lv.2 จะปลดล็อกสกิลถัดไปในสายนั้น</li>
           </ul>
         `
       }
