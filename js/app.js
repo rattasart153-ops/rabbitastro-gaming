@@ -719,10 +719,32 @@ ch5_echo_choice:{chapter:'บทที่ 5 • หุบเขาเสีย�
         hint: 'ประตูจะเปิดเมื่อมูน่าเผชิญความทรงจำโดยไม่ปล่อยให้มันตัดสินอนาคต',
         paragraphs: ['มูน่าพบห้องที่ฉายภาพการตัดสินใจทั้งหมดของเธอ ทั้งวันที่ช่วยคนได้และวันที่ทำได้ไม่ดีพอ','เสียงในห้องถามว่า "เจ้าจะใช้ความทรงจำเหล่านี้เป็นหลักฐานว่าตัวเองเก่งหรือไม่เก่ง หรือจะใช้มันเป็นข้อมูลเพื่อเลือกครั้งต่อไป?"','มูน่ารู้ว่าการยอมรับอดีตไม่ได้แปลว่าต้องเห็นด้วยกับทุกสิ่งที่เคยทำ'],
         choices: [
-          { label: 'ทบทวนสิ่งที่เกิดขึ้นโดยแยกการกระทำออกจากคุณค่าของตัวเอง', exp: 30, effects: { wisdom: 2, awareness: 2, spirit: 4 }, log: 'ภาพความทรงจำหยุดตัดสินมูน่าและกลายเป็นบทเรียน', next: 'ch5_truth_archive' },
+          { label: 'ทบทวนสิ่งที่เกิดขึ้นโดยแยกการกระทำออกจากคุณค่าของตัวเอง', exp: 30, effects: { wisdom: 2, awareness: 2, spirit: 4 }, log: 'ภาพความทรงจำหยุดตัดสินมูน่าและกลายเป็นบทเรียน', next: 'ch5_hidden_chamber' },
           { label: 'ยอมรับความรู้สึกที่ยังค้างอยู่โดยไม่เร่งให้หายไป', exp: 30, effects: { empathy: 2, spirit: 10, awareness: 2 }, log: 'มูน่าให้พื้นที่กับความรู้สึกโดยไม่ปล่อยให้มันควบคุมทุกการเลือก', next: 'ch5_truth_archive' },
           { label: 'รับผิดชอบต่อสิ่งที่แก้ไขได้และหยุดลงโทษตัวเองกับสิ่งที่ย้อนกลับไม่ได้', exp: 30, effects: { courage: 2, wisdom: 1, awareness: 2 }, log: 'ความรับผิดชอบเข้ามาแทนที่การกล่าวโทษตัวเอง', next: 'ch5_truth_archive' },
           { label: 'ขอให้ผู้พิทักษ์ช่วยสะท้อนมุมที่ตัวเองมองไม่เห็น', exp: 30, effects: { empathy: 1, wisdom: 1, courage: 1, awareness: 2, spirit: 6 }, log: 'มูน่าเรียนรู้ว่าการขอความช่วยเหลือเป็นส่วนหนึ่งของการเติบโต', next: 'ch5_truth_archive' }
+        ]
+      },
+      ch5_hidden_chamber: {
+        chapter: 'บทที่ 5 • ห้องลับใต้หอเก็บความจริง', badge: 'บทที่ 5', title: 'ห้องที่ไม่มีอยู่ในแผนที่',
+        location: 'ห้องลับใต้หอเก็บความจริง', mood: '"ถ้าความจริงถูกซ่อนไว้ ใครกันที่มีสิทธิ์ตัดสินว่าเราควรรู้หรือไม่?"',
+        hint: 'สังเกตสัญลักษณ์ที่ปรากฏเฉพาะเมื่อมูน่ายอมรับว่าตนเองอาจเข้าใจผิด',
+        paragraphs: ['หลังผลึกดาราสงบลง ผนังด้านหลังชั้นหนังสือกลับแยกออก เผยห้องที่ไม่มีอยู่ในแผนที่ของหอจารึก','กลางห้องมีบันทึกที่เขียนด้วยลายมือของปู่โหรา แต่ทุกหน้าถูกลงวันที่ในอนาคต','เสียงหนึ่งถามมูน่าว่า หากความจริงอาจทำให้คนที่รักเจ็บปวด การปิดบังยังถือเป็นความเมตตาหรือไม่'],
+        choices: [
+          {label:'เปิดบันทึกทั้งหมดและยอมรับผลที่จะตามมา',exp:35,effects:{courage:2,wisdom:1,awareness:2},log:'มูน่าเลือกเผชิญความจริงโดยไม่แต่งเติม',next:'ch5_truth_archive'},
+          {label:'ตรวจสอบที่มาและความน่าเชื่อถือก่อนเชื่อ',exp:35,effects:{wisdom:2,awareness:2},log:'มูน่าไม่ยอมให้ความลึกลับแทนที่การตรวจสอบ',next:'ch5_truth_archive'},
+          {label:'ถามผู้เกี่ยวข้องว่าพร้อมรับรู้ความจริงแค่ไหน',exp:35,effects:{empathy:2,wisdom:1,awareness:2},log:'มูน่าให้ความสำคัญกับสิทธิในการรับรู้',next:'ch5_truth_archive'}
+        ]
+      },
+      ch5_last_witness: {
+        chapter: 'บทที่ 5 • ระเบียงพยานดารา', badge: 'บทที่ 5', title: 'พยานคนสุดท้ายของรอบเวลา',
+        location: 'ระเบียงพยานดารา', mood: '"บางทีคนที่เราตามหา อาจกำลังตามหาเราอยู่เช่นกัน"',
+        hint: 'คำตอบสุดท้ายไม่ได้อยู่ในบันทึก แต่อยู่ในการตัดสินใจว่าจะเชื่อใคร',
+        paragraphs: ['บนระเบียง มูน่าพบเงาคนสวมผ้าคลุมเหมือนปู่โหรา เขาไม่หันกลับมา แต่เรียกเธอด้วยชื่อที่ไม่มีใครเคยใช้','เขาบอกว่าเคยมีมูน่าอีกหลายคนเดินทางมาถึงที่นี่ แต่ละคนเลือกต่างกัน และไม่มีใครกลับไปเล่าเรื่องทั้งหมด','ก่อนเงาจะสลาย เขาทิ้งประโยคไว้ว่า “อย่าถามว่าปู่ซ่อนอะไร จงถามว่าปู่กลัวอะไรจะเกิดขึ้นเมื่อหลานรู้”'],
+        choices: [
+          {label:'ตามเงาไป แม้ยังไม่รู้ว่าปลายทางคืออะไร',exp:40,effects:{courage:2,starlight:1,awareness:2},log:'มูน่าเลือกเดินหน้าพร้อมความไม่แน่นอน',next:'ch5_truth_archive'},
+          {label:'เก็บหลักฐานและรอเวลาที่เหมาะสม',exp:40,effects:{wisdom:2,awareness:2,spirit:4},log:'มูน่าเลือกความรอบคอบแทนการไล่ตามเงา',next:'ch5_truth_archive'},
+          {label:'กลับไปถามปู่โหราโดยตรงเมื่อพบกัน',exp:40,effects:{empathy:1,courage:1,wisdom:1,awareness:2},log:'มูน่าตัดสินใจเผชิญหน้ากับคำถามที่ค้างคา',next:'ch5_truth_archive'}
         ]
       },
       ch5_truth_archive: {
@@ -731,7 +753,7 @@ ch5_echo_choice:{chapter:'บทที่ 5 • หุบเขาเสีย�
         hint: 'ผลึกดารากำลังทดสอบว่ามูน่าจะแบ่งปันความรู้โดยไม่ครอบงำใครได้หรือไม่',
         paragraphs: ['ผลึกดาราแสดงภาพอนาคตหลายแบบพร้อมกัน บางภาพสวยงาม บางภาพยากลำบาก และไม่มีภาพใดรับประกันว่าจะเกิดขึ้นแน่นอน','ผู้พิทักษ์ถามว่า "หากเจ้าสามารถทำให้ทุกคนเชื่อคำทำนายของเจ้าได้ เจ้าจะทำหรือไม่?"','มูน่ารู้ว่าหน้าที่ของโหรไม่ใช่ทำให้คนเชื่อ แต่คือช่วยให้คนตัดสินใจอย่างมีข้อมูลและเป็นอิสระ'],
         choices: [
-          { label: 'เปิดเผยทุกความเป็นไปได้พร้อมบอกระดับความไม่แน่นอน', exp: 35, effects: { wisdom: 2, courage: 1, awareness: 2 }, log: 'ผลึกดาราส่องแสงเมื่อมูน่าเลือกความซื่อตรงเหนือความน่าเชื่อถือปลอมๆ', next: 'ch5_echo_choice' },
+          { label: 'เปิดเผยทุกความเป็นไปได้พร้อมบอกระดับความไม่แน่นอน', exp: 35, effects: { wisdom: 2, courage: 1, awareness: 2 }, log: 'ผลึกดาราส่องแสงเมื่อมูน่าเลือกความซื่อตรงเหนือความน่าเชื่อถือปลอมๆ', next: 'ch5_last_witness' },
           { label: 'ให้ผู้คนเลือกเองว่าจะรับฟังคำทำนายในระดับใด', exp: 35, effects: { empathy: 2, courage: 1, awareness: 2, spirit: 8 }, log: 'ผู้พิทักษ์เห็นว่ามูน่าเคารพเสรีภาพของผู้รับฟัง', next: 'ch5_echo_choice' },
           { label: 'ปฏิเสธการใช้คำทำนายเพื่อบังคับหรือข่มขู่', exp: 35, effects: { courage: 2, wisdom: 1, awareness: 2, spirit: -2 }, log: 'มูน่าประกาศขอบเขตของพลังโหรอย่างชัดเจน', next: 'ch5_echo_choice' },
           { label: 'ยอมรับข้อจำกัดและชวนทุกคนร่วมตรวจสอบความจริง', exp: 35, effects: { wisdom: 1, empathy: 1, courage: 1, awareness: 3, spirit: 8 }, log: 'ผลึกดาราเปิดเผยแก่นแท้ของบททดสอบและส่องทางสู่คำตอบสุดท้าย', next: 'ch5_echo_choice' }
@@ -7609,6 +7631,7 @@ function advanceToMainScene(nextId){const n=sceneChapterNumber(nextId);if(n&&n>(
         seenWorldEvents: [],
         reflections: [],
         pendingNextScene: null,
+        pendingRandomCycleKind: null,
         stepsTraveled: 0,
         selfAwareness: 1,
         characterExp: 0, characterLevel: 1,
@@ -7647,6 +7670,7 @@ function advanceToMainScene(nextId){const n=sceneChapterNumber(nextId);if(n&&n>(
         if (!Array.isArray(parsed.healingKeywords)) parsed.healingKeywords = [];
         if (!Array.isArray(parsed.episodeAnalyses)) parsed.episodeAnalyses = [];
         if (parsed.pendingNextScene === undefined) parsed.pendingNextScene = null;
+        if (parsed.pendingRandomCycleKind === undefined) parsed.pendingRandomCycleKind = null;
         if (typeof parsed.timePhase !== 'number') parsed.timePhase = 0;
         if (typeof parsed.stepsTraveled !== 'number') parsed.stepsTraveled = 0;
         if (typeof parsed.selfAwareness !== 'number' || parsed.selfAwareness > 10) parsed.selfAwareness = 1;
@@ -8505,12 +8529,16 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
       if (state.sceneId === 'elder_truth_finale') {
         const nextScene = state.pendingNextScene || 'ch1_forest_entry';
         state.pendingNextScene = null;
-        state.seenEncounters = [];
-        state.seenWorldEvents = [];
+        const completedKind = state.pendingRandomCycleKind;
+        if (completedKind === 'encounter') state.seenEncounters = [];
+        if (completedKind === 'world') state.seenWorldEvents = [];
         const history = loadEventHistory();
-        history.seenEncounters = [];
-        history.seenWorldEvents = [];
+        if (completedKind === 'encounter') history.seenEncounters = [];
+        if (completedKind === 'world') history.seenWorldEvents = [];
         saveEventHistory(history);
+        state.pendingRandomCycleKind = null;
+        state.pendingNextScene = null;
+        state.logs.push({type:'system',text:'ปู่โหราจบคำถามแล้ว วงจรสุ่มที่ครบคลังเริ่มต้นใหม่ทันที'});
         advanceToMainScene(nextScene);
         saveState();
         renderAll();
@@ -8524,17 +8552,15 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
         const ids = isWorldEvent ? Object.keys(RANDOM_WORLD_EVENTS) : Object.keys(RANDOM_ENCOUNTERS);
         const seen = isWorldEvent ? state.seenWorldEvents : state.seenEncounters;
         if (ids.length > 0 && ids.every(id => seen.includes(id))) {
-          if (isWorldEvent) state.seenWorldEvents = [];
-          else state.seenEncounters = [];
-          const history = loadEventHistory();
-          if (isWorldEvent) history.seenWorldEvents = [];
-          else history.seenEncounters = [];
-          saveEventHistory(history);
+          state.pendingRandomCycleKind = kind;
+          state.pendingNextScene = nextScene;
+          state.sceneId = 'elder_truth_finale';
           state.logs.push({type:'system',text:isWorldEvent
-            ? 'ครบเหตุการณ์สุ่มทั้ง 40 แบบแล้ว วงจรเหตุการณ์เริ่มต้นใหม่ทันที'
-            : 'พบตัวละครครบทั้ง 50 ตัวแล้ว วงจรการพบเจอเริ่มต้นใหม่ทันที'});
+            ? 'มูน่าพบเหตุการณ์ครบทั้ง 40 แบบแล้ว ปู่โหราปรากฏตัวเพื่อถามถึงความหมายของโหรกระต่าย'
+            : 'มูน่าพบตัวละครครบทั้ง 50 ตัวแล้ว ปู่โหราปรากฏตัวเพื่อถามถึงความหมายของโหรกระต่าย'});
+        } else {
+          advanceToMainScene(nextScene);
         }
-        advanceToMainScene(nextScene);
         saveState();
         renderAll();
         return;
