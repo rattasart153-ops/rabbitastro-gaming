@@ -8382,6 +8382,7 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
         });
       }
 
+      renderAstro();
       if (window.lucide) lucide.createIcons();
     }
 
@@ -8937,13 +8938,13 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
       { id: 'seer', name: 'อ่านรหัสดาว', path: 'seer', tier: 1, maxLevel: 3, costPerLevel: 1, requires: [], stat: 'wisdom', bonus: 1, condition: 'always', effect: 'เพิ่มโบนัสปัญญาโหร +1 ต่อระดับ' },
       { id: 'seer_insight', name: 'มองทะลุรูปแบบ', path: 'seer', tier: 2, maxLevel: 3, costPerLevel: 1, requires: [{ id: 'seer', level: 2 }], stat: 'wisdom', bonus: 1, condition: 'always', effect: 'เพิ่มโบนัสปัญญาโหร +1 ต่อระดับ' },
       { id: 'seer_oracle', name: 'ญาณหยั่งรู้', path: 'seer', tier: 3, maxLevel: 3, costPerLevel: 2, requires: [{ id: 'seer_insight', level: 2 }], stat: 'wisdom', bonus: 1, condition: 'truths2', effect: 'เพิ่มโบนัสปัญญาโหรเมื่อสะสมสัจธรรมอย่างน้อย 2 ชิ้น' },
-      { id: 'elementalist', name: 'ประสานธาตุ', path: 'elementalist', tier: 1, maxLevel: 3, costPerLevel: 1, requires: [], stat: 'courage', bonus: 1, condition: 'always', effect: 'เพิ่มโบนัสความกล้า +1 ต่อระดับ' },
+      { id: 'elementalist', name: 'ประสานธาตุ', path: 'elementalist', tier: 1, maxLevel: 3, costPerLevel: 2, requires: [], stat: 'courage', bonus: 1, condition: 'always', effect: 'เพิ่มโบนัสความกล้า +1 ต่อระดับ' },
       { id: 'elemental_flow', name: 'กระแสธาตุ', path: 'elementalist', tier: 2, maxLevel: 3, costPerLevel: 1, requires: [{ id: 'elementalist', level: 2 }], stat: 'courage', bonus: 1, condition: 'starlight5', effect: 'เพิ่มโบนัสความกล้าเมื่อพลังดาวอย่างน้อย 5' },
       { id: 'elemental_synthesis', name: 'หลอมรวมธาตุ', path: 'elementalist', tier: 3, maxLevel: 3, costPerLevel: 2, requires: [{ id: 'elemental_flow', level: 2 }], stat: 'courage', bonus: 1, condition: 'wisdom7', effect: 'เพิ่มโบนัสความกล้าเมื่อปัญญาโหรอย่างน้อย 7' },
-      { id: 'stargazer', name: 'อ่านจังหวะดารา', path: 'stargazer', tier: 1, maxLevel: 3, costPerLevel: 1, requires: [], stat: 'wisdom', bonus: 1, condition: 'night', effect: 'เพิ่มโบนัสปัญญาโหรในช่วงกลางคืน' },
+      { id: 'stargazer', name: 'อ่านจังหวะดารา', path: 'stargazer', tier: 1, maxLevel: 3, costPerLevel: 2, requires: [], stat: 'wisdom', bonus: 1, condition: 'night', effect: 'เพิ่มโบนัสปัญญาโหรในช่วงกลางคืน' },
       { id: 'constellation_reader', name: 'ถอดรหัสกลุ่มดาว', path: 'stargazer', tier: 2, maxLevel: 3, costPerLevel: 1, requires: [{ id: 'stargazer', level: 2 }], stat: 'wisdom', bonus: 1, condition: 'night', effect: 'เพิ่มโบนัสปัญญาโหรในช่วงกลางคืน' },
       { id: 'celestial_timing', name: 'จังหวะจักรวาล', path: 'stargazer', tier: 3, maxLevel: 3, costPerLevel: 2, requires: [{ id: 'constellation_reader', level: 2 }], stat: 'wisdom', bonus: 1, condition: 'nightAwareness5', effect: 'เพิ่มโบนัสปัญญาโหรยามค่ำเมื่อ Self-Awareness อย่างน้อย 5' },
-      { id: 'shadowWalker', name: 'เผชิญเงา', path: 'shadowWalker', tier: 1, maxLevel: 3, costPerLevel: 1, requires: [], stat: 'courage', bonus: 1, condition: 'awareness4', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness อย่างน้อย 4' },
+      { id: 'shadowWalker', name: 'เผชิญเงา', path: 'shadowWalker', tier: 1, maxLevel: 3, costPerLevel: 3, requires: [], stat: 'courage', bonus: 1, condition: 'awareness4', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness อย่างน้อย 4' },
       { id: 'shadow_integration', name: 'ผสานด้านเงา', path: 'shadowWalker', tier: 2, maxLevel: 3, costPerLevel: 1, requires: [{ id: 'shadowWalker', level: 2 }], stat: 'courage', bonus: 1, condition: 'awareness5Empathy7', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness 5 และเมตตา 7 ขึ้นไป' },
       { id: 'eclipse_guardian', name: 'ผู้พิทักษ์คราส', path: 'shadowWalker', tier: 3, maxLevel: 3, costPerLevel: 2, requires: [{ id: 'shadow_integration', level: 2 }], stat: 'courage', bonus: 1, condition: 'awareness7', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness อย่างน้อย 7' }
     ];    const ZODIAC=[['มังกร',12,22,1,19,'ดิน'],['กุมภ์',1,20,2,18,'ลม'],['มีน',2,19,3,20,'น้ำ'],['เมษ',3,21,4,19,'ไฟ'],['พฤษภ',4,20,5,20,'ดิน'],['เมถุน',5,21,6,20,'ลม'],['กรกฎ',6,21,7,22,'น้ำ'],['สิงห์',7,23,8,22,'ไฟ'],['กันย์',8,23,9,22,'ดิน'],['ตุลย์',9,23,10,22,'ลม'],['พิจิก',10,23,11,21,'น้ำ'],['ธนู',11,22,12,21,'ไฟ']];
