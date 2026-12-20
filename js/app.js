@@ -8149,7 +8149,8 @@
       if (ch.check) {
         const roll = Math.floor(Math.random() * 4) + 1;
         const statVal = state[ch.check.stat] || 0;
-        const skillBonus = astroCheckBonus(ch.check.stat);\n        const total = statVal + roll + skillBonus;
+        const skillBonus = astroCheckBonus(ch.check.stat);
+        const total = statVal + roll + skillBonus;
         const passed = total >= ch.check.target;
         state.logs.push({
           type: 'roll',
