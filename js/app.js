@@ -4578,6 +4578,15 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       return {chapter:'เหตุการณ์สุ่มระหว่างทาง • พบผู้เดินทาง',badge:'✨ พบตัวละคร '+String(index+5).padStart(2,'0')+'/50',title:name+' • '+lesson,location,mood:'"'+dilemma+'..."',hint:'ใช้ศาสตร์โหรกระต่ายช่วย '+name+' สำรวจ '+lesson+' โดยไม่ตัดสิน',paragraphs:[name+' '+species+' กำลังนั่งพักอยู่ที่'+location+' เมื่อเห็นมูน่าเดินเข้ามา เขาจึงเล่าความในใจว่า "'+dilemma+'"','มูน่าเปิดเข็มทิศดารา แสงดาวเผยให้เห็นว่าปัญหานี้อาจมีความต้องการบางอย่างซ่อนอยู่ใต้ความคิดเดิมๆ','คุณจะเลือกช่วยเขาด้วยวิธีใด?'],choices:options};
     }
     GENERATED_CHARACTER_CATALOG.forEach((profile,index)=>{RANDOM_ENCOUNTERS[GENERATED_CHARACTER_IDS[index]]=createGeneratedCharacter(profile,index);});
+    GENERATED_CHARACTER_CATALOG.forEach((profile,index)=>{
+      const scene=RANDOM_ENCOUNTERS[GENERATED_CHARACTER_IDS[index]];
+      const lockStats=[{wisdom:6},{empathy:6},{courage:6}];
+      const lockSkills=['seer','elementalist','stargazer','shadowWalker'];
+      const first=index%2===0?{stats:lockStats[index%3],skills:[lockSkills[index%4]]}:{stats:lockStats[(index+1)%3]};
+      const second=index%2===0?{stats:lockStats[(index+2)%3]}:{stats:lockStats[(index+2)%3],skills:[lockSkills[(index+1)%4]]};
+      scene.choices[0].requires=first;scene.choices[1].requires=second;
+      delete scene.choices[2].requires;delete scene.choices[3].requires;
+    });
     // ทุกฉากพบตัวละครมีทางเลือกที่ต้องปลดล็อก 2 ทางเลือก โดยแสดงเฉพาะเงื่อนไข
     Object.values(RANDOM_ENCOUNTERS).forEach(npcScene=>{
       if(!npcScene||!Array.isArray(npcScene.choices)||npcScene.choices.length<4)return;
@@ -7265,6 +7274,11 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       ]};
     }
     GENERATED_WORLD_EVENT_CATALOG.forEach((profile,index)=>{RANDOM_WORLD_EVENTS[GENERATED_WORLD_EVENT_IDS[index]]=createGeneratedWorldEvent(profile,index);});
+    GENERATED_WORLD_EVENT_CATALOG.forEach((profile,index)=>{
+      const scene=RANDOM_WORLD_EVENTS[GENERATED_WORLD_EVENT_IDS[index]];
+      scene.choices[0].requires={stats:{wisdom:6}};scene.choices[1].requires={stats:{empathy:6}};
+      delete scene.choices[2].requires;delete scene.choices[3].requires;
+    });
 
     // Random encounters and world events each expose exactly two choices locked by clear skill/stat requirements.
     function applyRandomChoiceLocks(pool){
@@ -8189,7 +8203,7 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
               <div class="flex items-start gap-2.5">
                 <span class="w-5 h-5 rounded-md bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
                 <div class="text-sm font-medium text-white leading-snug">${ch.label}</div>
-                ${!requirement.unlocked ? `<div class="text-[10px] text-rose-200/80 mt-1">เงื่อนไขปลดล็อก: ${requirement.missing.join(' • ')}</div>` : ''}
+                ${!requirement.unlocked ? `<div class="text-[10px] text-rose-200/80 mt-1">เงื่อนไขล็อก: ${requirement.missing.join(' • ')}</div>` : ''}
               </div>
               <i data-lucide="chevron-right" class="w-4 h-4 text-amber-300/70 shrink-0 mt-1"></i>
             </button>
@@ -8267,7 +8281,7 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
         if (ch.effects.addItem && !state.inventory.includes(ch.effects.addItem)) {
           state.inventory.push(ch.effects.addItem);
           const item = ITEMS_DB[ch.effects.addItem];
-          if (item) showToast('มูน่าได้รับของฝากชิ้นใหม่แล้ว');
+          if (item) showToast('มูน่าได้รับของฝากจากการเดินทางแล้ว');
         }
         if (ch.effects.addTruth && !state.truths.includes(ch.effects.addTruth)) {
           state.truths.push(ch.effects.addTruth);
@@ -8285,7 +8299,7 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
         if(giftPool.length){
           const giftedId=giftPool[Math.floor(Math.random()*giftPool.length)];
           state.inventory.push(giftedId);
-          state.logs.push({type:'system',text:'🎁 '+(scene.title||'เพื่อนร่วมทาง')+' ฝากของชิ้นหนึ่งไว้ให้มูน่าเพื่อเป็นกำลังใจในการเดินทาง'});
+          state.logs.push({type:'system',text:'🎁 '+(scene.title||'เพื่อนร่วมทาง')+' มอบของฝากให้มูน่าเพื่อเป็นกำลังใจในการเดินทาง'});
           showToast('NPC มอบของฝากให้มูน่าแล้ว');
         }
       }
