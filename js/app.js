@@ -583,13 +583,15 @@
 {label:'ใช้เมตตาอยู่ข้างผู้พิทักษ์ที่กำลังหวาดกลัว โดยไม่รีบตัดสินเขา',requires:{stats:{empathy:8}},exp:25,effects:{empathy:2,spirit:12,courage:-1,awareness:2},log:'ผู้พิทักษ์ค่อยๆ วางอาวุธลง เพราะมีใครสักคนยอมฟังเขาจริงๆ',next:'ch5_echo_choice'},
 {label:'ใช้ Elementalist ควบคุมพลังธาตุเพื่อเปิดประตูที่ถูกผนึก',requires:{skills:['elementalist'],stats:{courage:8}},exp:35,check:{stat:'courage',target:9,successMsg:'พลังธาตุประสานกันจนประตูเปิดออก',failMsg:'พลังธาตุยังไม่นิ่ง แต่รอยผนึกเริ่มแตกร้าว'},effects:{courage:2,starlight:2,spirit:-5,awareness:1},next:'ch5_echo_choice'},
 {label:'ใช้ Stargazer อ่านจังหวะของแสงดาวก่อนก้าวผ่านประตู',requires:{skills:['stargazer'],stats:{wisdom:9}},exp:40,effects:{wisdom:2,starlight:3,awareness:2,spirit:-2},log:'มูน่ารอจนแสงดาวเรียงตัวพอดี ก่อนก้าวผ่านประตูโดยไม่ทำลายสมดุล',next:'ch5_echo_choice'},
-{label:'เผชิญเงาของตัวเองโดยไม่หลบสายตา',requires:{skills:['shadowWalker'],stats:{courage:9,empathy:7}},exp:50,effects:{courage:2,empathy:1,wisdom:1,awareness:2,spirit:5},log:'เงาของมูน่าค่อยๆ กลายเป็นแสง ไม่ใช่ศัตรู แต่เป็นส่วนหนึ่งที่รอการยอมรับ',next:'ch5_echo_choice'}]},
+{label:'เผชิญเงาของตัวเองโดยไม่หลบสายตา',requires:{skills:['shadowWalker'],stats:{courage:9,empathy:7}},exp:50,effects:{courage:2,empathy:1,wisdom:1,awareness:2,spirit:5},log:'เงาของมูน่าค่อยๆ กลายเป็นแสง ไม่ใช่ศัตรู แต่เป็นส่วนหนึ่งที่รอการยอมรับ',next:'ch5_echo_choice'},
+          {label:'หยุดฟังเสียงรอบตัวอย่างสงบ แล้วค่อยเลือกก้าวต่อไป',requires:{stats:{wisdom:3}},exp:15,effects:{wisdom:1,spirit:5,awareness:1},log:'มูน่าไม่ฝืนใช้พลังเกินกว่าที่มี แต่เลือกตั้งหลักและมองสถานการณ์ให้ชัดก่อน',next:'ch5_echo_choice'}]},
 ch5_echo_choice:{chapter:'บทที่ 5 • หุบเขาเสียงสะท้อน',badge:'บทที่ 5',title:'คำตอบที่ต้องรับผิดชอบ',location:'แท่นศิลากลางหุบเขา',mood:'"การเข้าใจตัวเองไม่ใช่จุดจบ แต่มันคือจุดเริ่มต้นของความรับผิดชอบ"',hint:'เลือกวิธีส่งต่อสิ่งที่เรียนรู้ โดยใช้คุณสมบัติและทักษะที่พัฒนามา',paragraphs:['เมื่อประตูเปิดออก มูน่าพบผลึกดาราที่เก็บเสียงของผู้คนเอาไว้ ทุกเสียงมีทั้งความหวัง ความกลัว และความจริงที่ไม่สมบูรณ์','ผู้พิทักษ์ถามว่า "ถ้าเจ้ามีพลังมากพอจะเปลี่ยนเสียงเหล่านี้ได้ เจ้าจะทำอย่างไร?"','มูน่ารู้ว่าการเป็นโหรกระต่ายไม่ใช่การเลือกแทนทุกคน แต่คือการช่วยให้แต่ละคนมองเห็นผลของทางเลือกตัวเอง'],choices:[
 {label:'ใช้ปัญญาโหรจัดระเบียบข้อมูล แล้วคืนความจริงให้เจ้าของเสียง',requires:{stats:{wisdom:10},skills:['seer']},exp:35,effects:{wisdom:2,awareness:2,starlight:2},log:'เสียงแต่ละเสียงกลับไปหาผู้เป็นเจ้าของ โดยไม่ถูกบิดเบือน',next:'finale_resolve'},
 {label:'ใช้เมตตาประคองทุกเสียง โดยไม่ลบความเจ็บปวดของใครทิ้ง',requires:{stats:{empathy:10}},exp:30,effects:{empathy:2,spirit:15,awareness:2},log:'ผลึกดาราเปล่งแสงอ่อนโยน ทุกคนได้รับพื้นที่ให้รู้สึกในแบบของตัวเอง',next:'finale_resolve'},
 {label:'ใช้ความกล้าประกาศความจริง แม้รู้ว่าจะมีคนไม่พอใจ',requires:{stats:{courage:10},skills:['elementalist']},exp:40,effects:{courage:2,wisdom:1,spirit:-3,awareness:1},log:'มูน่าพูดความจริงอย่างตรงไปตรงมา พร้อมรับผิดชอบต่อผลที่ตามมา',next:'finale_resolve'},
 {label:'ผสานการอ่านจังหวะดาวกับการยอมรับเงาของตัวเอง',requires:{skills:['stargazer','shadowWalker'],stats:{wisdom:9,courage:9}},exp:50,effects:{wisdom:1,courage:1,empathy:1,awareness:3,spirit:8,starlight:2},log:'มูน่ามองเห็นทั้งแสงและเงาเป็นส่วนหนึ่งของชีวิต และเลือกใช้พลังอย่างสมดุล',next:'finale_resolve'},
-{label:'ยอมรับว่าตนยังไม่รู้ทุกอย่าง แล้วชวนทุกคนหาคำตอบร่วมกัน',requires:{stats:{wisdom:7,empathy:7,courage:7}},exp:25,effects:{wisdom:1,empathy:1,courage:1,spirit:10,awareness:2},log:'ผู้คนเริ่มร่วมกันหาคำตอบ แทนการรอให้ใครคนหนึ่งตัดสินชะตา',next:'finale_resolve'}]},
+{label:'ยอมรับว่าตนยังไม่รู้ทุกอย่าง แล้วชวนทุกคนหาคำตอบร่วมกัน',requires:{stats:{wisdom:7,empathy:7,courage:7}},exp:25,effects:{wisdom:1,empathy:1,courage:1,spirit:10,awareness:2},log:'ผู้คนเริ่มร่วมกันหาคำตอบ แทนการรอให้ใครคนหนึ่งตัดสินชะตา',next:'finale_resolve'},
+          {label:'บอกความจริงว่าตนยังไม่มีคำตอบ และขอเริ่มจากการรับฟัง',exp:15,effects:{empathy:1,wisdom:1,spirit:8,awareness:1},log:'มูน่าไม่แสร้งรู้ทุกอย่าง แต่เริ่มต้นจากการรับฟังอย่างซื่อตรง',next:'finale_resolve'}]},
 daily_rest:{chapter:'พักระหว่างวัน • เส้นทางยังดำเนินต่อ',badge:'พักประจำวัน',title:'คืนนี้พักก่อน แล้วพรุ่งนี้ค่อยเดินทางต่อ',location:'ค่ายพักใต้แสงดาว',mood:'"การพักไม่ใช่การถอยหลัง แต่เป็นส่วนหนึ่งของการเดินทาง"',hint:'บทถัดไปจะเปิดอีกครั้งเมื่อถึงวันใหม่',paragraphs:['มูน่ากางเต็นท์เล็กๆ ใต้ท้องฟ้าและทบทวนสิ่งที่ได้เรียนรู้ วันนี้เดินทางผ่านเนื้อเรื่องหลักครบ 2 บทแล้ว','กลับมาในวันถัดไปเพื่อเดินทางต่อ ความคืบหน้า EXP และ Skill Tree จะยังคงอยู่ในเซฟเกม'],choices:[]}
     };
 
@@ -8366,9 +8368,10 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
     function resetGame() {
       AudioEngine.click();
       deviceProfile = incrementDevicePlayCount();
-      const dailyCarry = { dailyQuotaDate: state.dailyQuotaDate, chaptersPlayedToday: state.chaptersPlayedToday, dailyCurrentChapter: state.dailyCurrentChapter, dailyLockedNextScene: state.dailyLockedNextScene, lastPlayedDate: state.lastPlayedDate, loginStreak: state.loginStreak };
+      const dailyCarry = { dailyQuotaDate: state.dailyQuotaDate, chaptersPlayedToday: state.chaptersPlayedToday, dailyCurrentChapter: 1, dailyLockedNextScene: (state.chaptersPlayedToday || 0) >= 2 ? 'ch1_forest_entry' : null, lastPlayedDate: state.lastPlayedDate, loginStreak: state.loginStreak };
       state = createInitialState();
       Object.assign(state, dailyCarry);
+      if ((state.chaptersPlayedToday || 0) >= 2) state.sceneId = 'daily_rest';
       saveState();
       renderAll();
       showToast(`เริ่มรอบที่ ${deviceProfile.playCount}! ระดับเข้าใจตัวเองอัปเป็น Lv.${deviceProfile.moonaLevel}`);
