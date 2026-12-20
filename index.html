@@ -61,6 +61,15 @@
     </header>
 
     <!-- Main Content Grid -->
+<section id="natal-profile-panel" class="glass-panel rounded-2xl p-4">
+<div class="mb-3"><h2 class="text-sm font-bold text-amber-200">ดวงกำเนิด Rabbitastro • Hybrid</h2><p class="text-[11px] text-indigo-200/70">โหรกระต่ายเป็นแกนหลัก • Western Astrology เป็นระบบเสริม</p></div>
+<form id="natal-form" class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+<label class="text-xs text-indigo-100">วันเกิด (ไม่บังคับ)<input id="natal-date" type="date" class="mt-1 w-full rounded-lg bg-slate-950/70 border border-indigo-300/25 p-2 text-sm text-white"></label>
+<label class="text-xs text-indigo-100">เวลาเกิด (ไม่บังคับ)<input id="natal-time" type="time" class="mt-1 w-full rounded-lg bg-slate-950/70 border border-indigo-300/25 p-2 text-sm text-white"></label>
+<div class="sm:col-span-2 flex gap-2"><button class="px-3 py-2 rounded-lg bg-amber-400 text-slate-950 text-xs font-bold" type="submit">บันทึกดวงกำเนิด</button><button class="px-3 py-2 rounded-lg bg-slate-800 text-indigo-100 text-xs" id="natal-clear" type="button">ลบข้อมูลวันเกิด</button></div></form>
+<p class="text-[10px] text-indigo-200/60 mt-2">ไม่ใช้สถานที่เกิดหรือพิกัด หากไม่มีเวลาเกิด จะไม่คำนวณลัคนาและเรือนชะตา</p><div id="natal-status" class="text-[10px] text-cyan-200 mt-2"></div><div id="natal-results" class="mt-2 grid sm:grid-cols-2 gap-2 text-xs"></div>
+<div class="mt-4 border-t border-white/10 pt-3"><h3 class="text-xs font-bold text-cyan-200 mb-2">Astrology Skill Tree</h3><div id="astro-skill-tree" class="grid sm:grid-cols-2 gap-2"></div><p id="astro-mastery" class="text-[10px] text-indigo-200/70 mt-2"></p></div>
+<div class="mt-4 border-t border-white/10 pt-3"><h3 class="text-xs font-bold text-purple-200 mb-2">Astrology Codex • Shadow Destiny</h3><div id="astro-codex" class="text-xs text-indigo-100 leading-relaxed"></div></div></section>
     <main class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1 items-start">
       <!-- Left Sidebar: Character, Stats & Inventory -->
       <aside class="lg:col-span-4 flex flex-col gap-4">
