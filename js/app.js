@@ -7266,6 +7266,21 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
     }
     GENERATED_WORLD_EVENT_CATALOG.forEach((profile,index)=>{RANDOM_WORLD_EVENTS[GENERATED_WORLD_EVENT_IDS[index]]=createGeneratedWorldEvent(profile,index);});
 
+    // Random encounters and world events each expose exactly two choices locked by clear skill/stat requirements.
+    function applyRandomChoiceLocks(pool){
+      Object.values(pool).forEach(scene=>{
+        if(!scene || !Array.isArray(scene.choices) || scene.choices.length<4) return;
+        scene.choices[0].requires={stats:{wisdom:7}};
+        scene.choices[1].requires={stats:{empathy:7}};
+        scene.choices.forEach((choice,index)=>{
+          if(index>1 && choice.requires) delete choice.requires;
+        });
+      });
+    }
+    applyRandomChoiceLocks(RANDOM_ENCOUNTERS);
+    applyRandomChoiceLocks(RANDOM_WORLD_EVENTS);
+
+
     // 4. Game State (Saved in Local Storage per device)
     const STORAGE_KEY = 'moona_astrologer_rpg_v1';
     const DEVICE_PROFILE_KEY = STORAGE_KEY + '_device_profile';
@@ -7393,7 +7408,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
 function localDateKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d;}
 function dateKeyOffset(key,offset){const d=new Date(key+'T12:00:00');d.setDate(d.getDate()+offset);return localDateKey(d);}
 function sceneChapterNumber(sceneId){const scene=SCENES[sceneId];if(!scene)return 0;const m=String(scene.chapter||'').match(/บทที่\\s*(\\d+)/);return m?Number(m[1]):0;}
-function addCharacterExp(amount,reason){const gain=Math.max(0,Math.floor(Number(amount)||0));if(!gain)return;state.characterExp=(state.characterExp||0)+gain;let leveled=false;while(state.characterExp>=100+((state.characterLevel||1)-1)*50){state.characterExp-=100+((state.characterLevel||1)-1)*50;state.characterLevel=(state.characterLevel||1)+1;leveled=true;if(state.characterLevel%2===0){const a=astroData();a.bonusPoints=(a.bonusPoints||0)+1;state.logs.push({type:'system',text:'เลื่อนระดับตัวละคร! ได้รับ Skill Point พิเศษ 1 แต้ม'});}}state.logs.push({type:'system',text:'ได้รับ EXP +'+gain+(reason?' • '+reason:'')});showToast('ได้รับ EXP +'+gain+(leveled?' • เลื่อนระดับตัวละครเป็น Lv.'+state.characterLevel:''));}
+function addCharacterExp(amount,reason){const gain=Math.max(0,Math.floor(Number(amount)||0));if(!gain)return;state.characterExp=(state.characterExp||0)+gain;let leveled=false;while(state.characterExp>=100+((state.characterLevel||1)-1)*50){state.characterExp-=100+((state.characterLevel||1)-1)*50;state.characterLevel=(state.characterLevel||1)+1;leveled=true;if(state.characterLevel%2===0){const a=astroData();a.bonusPoints=(a.bonusPoints||0)+1;state.logs.push({type:'system',text:'เลื่อนระดับตัวละคร! ได้รับ Skill Point พิเศษ 1 แต้ม'});}}state.logs.push({type:'system',text:'ได้รับประสบการณ์จากการเดินทาง'+(reason?' • '+reason:'')});showToast(leveled?'มูน่าเติบโตขึ้นอีกระดับแล้ว':'ได้รับประสบการณ์จากการเดินทาง');}
 function refreshDailyProgress(){const today=localDateKey();if(state.dailyQuotaDate!==today){state.dailyQuotaDate=today;state.chaptersPlayedToday=0;if(state.sceneId==='daily_rest'&&state.dailyLockedNextScene){state.sceneId=state.dailyLockedNextScene;state.dailyLockedNextScene=null;}const n=sceneChapterNumber(state.sceneId);if(n){state.chaptersPlayedToday=1;state.dailyCurrentChapter=n;}else state.dailyCurrentChapter=0;}if(state.lastPlayedDate!==today){const prior=Boolean(state.lastPlayedDate);state.loginStreak=state.lastPlayedDate===dateKeyOffset(today,-1)?(state.loginStreak||0)+1:1;state.lastPlayedDate=today;if(prior&&state.loginStreak>1){addCharacterExp(40+Math.min(5,state.loginStreak-2)*10,'โบนัสเข้าเล่นต่อเนื่อง '+state.loginStreak+' วัน');if(state.loginStreak%3===0){const a=astroData();a.bonusPoints=(a.bonusPoints||0)+1;showToast('Streak '+state.loginStreak+' วัน! ได้รับ Skill Point พิเศษ +1');}}saveState();}}
 function advanceToMainScene(nextId){const n=sceneChapterNumber(nextId);if(n&&n>(state.dailyCurrentChapter||0)){if((state.chaptersPlayedToday||0)>=2){state.dailyLockedNextScene=nextId;state.sceneId='daily_rest';showToast('วันนี้เล่นครบ 2 บทแล้ว • บทถัดไปเปิดพรุ่งนี้');return;}state.chaptersPlayedToday=(state.chaptersPlayedToday||0)+1;state.dailyCurrentChapter=n;}state.sceneId=nextId;}
 
@@ -8266,7 +8281,7 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
 
       // NPC มอบของฝากแบบสุ่มให้มูน่า โดยไม่เปิดเผยชนิดไอเทมล่วงหน้า
       if(isRandomEnc){
-        const giftPool=['tea','lantern_charm','honey_bun','mirror_shard'].filter(id=>!state.inventory.includes(id));
+        const giftPool=['tea','lantern_charm','honey_bun','mirror_shard'];
         if(giftPool.length){
           const giftedId=giftPool[Math.floor(Math.random()*giftPool.length)];
           state.inventory.push(giftedId);
