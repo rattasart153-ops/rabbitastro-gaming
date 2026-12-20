@@ -592,6 +592,24 @@ ch5_echo_choice:{chapter:'บทที่ 5 • หุบเขาเสีย�
 {label:'ผสานการอ่านจังหวะดาวกับการยอมรับเงาของตัวเอง',requires:{skills:['stargazer','shadowWalker'],stats:{wisdom:9,courage:9}},exp:50,effects:{wisdom:1,courage:1,empathy:1,awareness:3,spirit:8,starlight:2},log:'มูน่ามองเห็นทั้งแสงและเงาเป็นส่วนหนึ่งของชีวิต และเลือกใช้พลังอย่างสมดุล',next:'finale_resolve'},
 {label:'ยอมรับว่าตนยังไม่รู้ทุกอย่าง แล้วชวนทุกคนหาคำตอบร่วมกัน',requires:{stats:{wisdom:7,empathy:7,courage:7}},exp:25,effects:{wisdom:1,empathy:1,courage:1,spirit:10,awareness:2},log:'ผู้คนเริ่มร่วมกันหาคำตอบ แทนการรอให้ใครคนหนึ่งตัดสินชะตา',next:'finale_resolve'},
           {label:'บอกความจริงว่าตนยังไม่มีคำตอบ และขอเริ่มจากการรับฟัง',exp:15,effects:{empathy:1,wisdom:1,spirit:8,awareness:1},log:'มูน่าไม่แสร้งรู้ทุกอย่าง แต่เริ่มต้นจากการรับฟังอย่างซื่อตรง',next:'finale_resolve'}]},
+      elder_truth_finale: {
+        chapter:'บทสรุปรอบการเดินทาง • หอดูดาวใต้แสงดาว',badge:'บทสรุปรอบการสุ่ม',
+        title:'คำถามของปู่โหรา: ความหมายที่แท้จริงของโหรกระต่าย',location:'หอดูดาวใต้แสงดาว',
+        mood:'"หลานพบผู้คนมากมายแล้ว วันนี้ลองบอกปู่สิว่าได้เรียนรู้อะไร"',
+        hint:'เลือกคำตอบที่สะท้อนสิ่งที่มูน่าเรียนรู้จากรอบนี้',
+        paragraphs:[
+          'เมื่อมูน่าพบตัวละครครบทั้งคลังและผ่านเหตุการณ์ครบทุกแบบ แสงจากเข็มทิศดาราก็พากลับมายังหอดูดาว ปู่โหรายืนรออยู่ตรงระเบียง',
+          'ปู่โหราถามว่า: **"มูน่า... หลังจากได้พบผู้คนและเผชิญเหตุการณ์มามากมาย หลานคิดว่า ความหมายที่แท้จริงของโหรกระต่ายคืออะไร?"**',
+          'นี่ไม่ใช่การสอบเพื่อหาคำตอบที่ปู่ต้องการ แต่เป็นโอกาสให้มูน่าทบทวนว่าจะใช้ความรู้ ความเมตตา และความกล้าอย่างไรต่อจากนี้'
+        ],
+        choices:[
+          {label:'โหรกระต่ายคือผู้ใช้ความรู้เพื่อเปิดทางเลือก ไม่ใช่กำหนดชะตาแทนใคร',effects:{wisdom:2,starlight:2,awareness:2},log:'ปู่โหราพยักหน้า "ความรู้ที่ดีควรทำให้คนมองเห็นทางของตัวเอง"',next:'finale_resolve'},
+          {label:'โหรกระต่ายคือผู้รับฟังความกลัวและอยู่เคียงข้างโดยไม่ตัดสิน',effects:{empathy:2,spirit:12,awareness:2},log:'ปู่โหรายิ้ม "บางครั้งการรับฟังอย่างจริงใจก็เป็นแสงนำทางแล้ว"',next:'finale_resolve'},
+          {label:'โหรกระต่ายคือผู้กล้าพูดความจริงและรับผิดชอบต่อผลของคำพูด',effects:{courage:2,wisdom:1,awareness:2},log:'ปู่โหรากล่าว "ความกล้าที่แท้จริงต้องไม่หนีจากความรับผิดชอบ"',next:'finale_resolve'},
+          {label:'โหรกระต่ายคือผู้ยอมรับว่าตนไม่รู้ทุกอย่าง และพร้อมเรียนรู้ไปกับผู้คน',effects:{wisdom:1,empathy:1,courage:1,spirit:8,awareness:3},log:'ปู่โหราหัวเราะเบาๆ "คนที่กล้ายอมรับว่าไม่รู้ ยังมีพื้นที่ให้เติบโตเสมอ"',next:'finale_resolve'},
+          {label:'โหรกระต่ายคือผู้รักษาสมดุลระหว่างปัญญา เมตตา ความกล้า และการเคารพเสรีภาพ',effects:{wisdom:1,empathy:1,courage:1,spirit:10,starlight:2,awareness:3},log:'ปู่โหราวางมือลงบนไหล่มูน่า "นั่นแหละ คำตอบที่หลานสร้างขึ้นจากการเดินทางของตัวเอง"',next:'finale_resolve'}
+        ]
+      },
 daily_rest:{chapter:'พักระหว่างวัน • เส้นทางยังดำเนินต่อ',badge:'พักประจำวัน',title:'คืนนี้พักก่อน แล้วพรุ่งนี้ค่อยเดินทางต่อ',location:'ค่ายพักใต้แสงดาว',mood:'"การพักไม่ใช่การถอยหลัง แต่เป็นส่วนหนึ่งของการเดินทาง"',hint:'บทถัดไปจะเปิดอีกครั้งเมื่อถึงวันใหม่',paragraphs:['มูน่ากางเต็นท์เล็กๆ ใต้ท้องฟ้าและทบทวนสิ่งที่ได้เรียนรู้ วันนี้เดินทางผ่านเนื้อเรื่องหลักครบ 2 บทแล้ว','กลับมาในวันถัดไปเพื่อเดินทางต่อ ความคืบหน้า EXP และ Skill Tree จะยังคงอยู่ในเซฟเกม'],choices:[]}
     };
 
@@ -7346,19 +7364,19 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
 
     function pickNonRepeatingEvent(kind, allIds, currentRoundSeen) {
       if (!Array.isArray(currentRoundSeen)) return null;
-      let pool = allIds.filter(id => !currentRoundSeen.includes(id));
-      if (pool.length === 0) {
-        currentRoundSeen.length = 0;
-        pool = allIds.slice();
-        const history = loadEventHistory();
-        if (kind === 'world') history.seenWorldEvents = [];
-        else history.seenEncounters = [];
-        saveEventHistory(history);
-      }
+      const pool = allIds.filter(id => !currentRoundSeen.includes(id));
       if (pool.length === 0) return null;
       const picked = pool[Math.floor(Math.random() * pool.length)];
       recordSeenEventInHistory(kind, picked);
       return picked;
+    }
+
+    function isRandomCycleComplete() {
+      const worldIds = Object.keys(RANDOM_WORLD_EVENTS);
+      const encounterIds = Object.keys(RANDOM_ENCOUNTERS);
+      return worldIds.length > 0 && encounterIds.length > 0 &&
+        worldIds.every(id => state.seenWorldEvents.includes(id)) &&
+        encounterIds.every(id => state.seenEncounters.includes(id));
     }
 
     const isFirstTimeDevice = !hasExistingGameRecord();
@@ -8337,10 +8355,31 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
       advanceTime();
       recordDistanceProgress();
 
+      if (state.sceneId === 'elder_truth_finale') {
+        const nextScene = state.pendingNextScene || 'ch1_forest_entry';
+        state.pendingNextScene = null;
+        state.seenEncounters = [];
+        state.seenWorldEvents = [];
+        const history = loadEventHistory();
+        history.seenEncounters = [];
+        history.seenWorldEvents = [];
+        saveEventHistory(history);
+        advanceToMainScene(nextScene);
+        saveState();
+        renderAll();
+        return;
+      }
+
       if (isRandomEnc || isWorldEvent) {
         const nextScene = state.pendingNextScene || 'ch1_forest_entry';
         state.pendingNextScene = null;
-        advanceToMainScene(nextScene);
+        if (isRandomCycleComplete()) {
+          state.pendingNextScene = nextScene;
+          state.sceneId = 'elder_truth_finale';
+          state.logs.push({type:'system',text:'ครบทั้งคลังตัวละครและเหตุการณ์สุ่มแล้ว ปู่โหรกำลังรอมูน่ากลับไปทบทวนการเดินทาง'});
+        } else {
+          advanceToMainScene(nextScene);
+        }
         saveState();
         renderAll();
         return;
@@ -8349,52 +8388,39 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
       if (ch.next === 'finale_resolve') {
         resolveFinale();
       } else {
-        // Endless non-repeating random pools: 40 world events and 50 character encounters, each reshuffled immediately after its full cycle.
+        // Finish a cycle only after all NPCs AND all world events have been seen.
         const allWorldIds = Object.keys(RANDOM_WORLD_EVENTS);
         const allEncIds = Object.keys(RANDOM_ENCOUNTERS);
-        const canWorld = allWorldIds.length > 0;
-        const canEnc = allEncIds.length > 0;
+        const remainingWorld = allWorldIds.filter(id => !state.seenWorldEvents.includes(id));
+        const remainingEnc = allEncIds.filter(id => !state.seenEncounters.includes(id));
 
-        if ((canWorld || canEnc) && Math.random() < 0.7) {
-          let pickWorld = false;
-          if (canWorld && canEnc) {
-            pickWorld = Math.random() < 0.5;
-          } else {
-            pickWorld = canWorld;
-          }
-
+        if (isRandomCycleComplete()) {
+          state.pendingNextScene = ch.next;
+          state.sceneId = 'elder_truth_finale';
+        } else if ((remainingWorld.length || remainingEnc.length) && Math.random() < 0.7) {
+          const canWorld = remainingWorld.length > 0;
+          const canEnc = remainingEnc.length > 0;
+          const pickWorld = canWorld && canEnc ? Math.random() < 0.5 : canWorld;
           if (pickWorld) {
             const picked = pickNonRepeatingEvent('world', allWorldIds, state.seenWorldEvents);
             if (picked) {
               state.seenWorldEvents.push(picked);
               state.pendingNextScene = ch.next;
               state.sceneId = picked;
-              state.logs.push({
-                type: 'system',
-                text: '🌠 ระหว่างการเดินทาง เกิดเหตุการณ์ไม่คาดฝันขึ้นตรงหน้ามูน่า...'
-              });
+              state.logs.push({type:'system',text:'🌠 ระหว่างการเดินทาง เกิดเหตุการณ์ไม่คาดฝันขึ้นตรงหน้ามูน่า...'});
               AudioEngine.chime();
-            } else {
-              advanceToMainScene(ch.next);
-            }
+            } else advanceToMainScene(ch.next);
           } else {
             const picked = pickNonRepeatingEvent('encounter', allEncIds, state.seenEncounters);
             if (picked) {
               state.seenEncounters.push(picked);
               state.pendingNextScene = ch.next;
               state.sceneId = picked;
-              state.logs.push({
-                type: 'system',
-                text: '✨ ระหว่างทาง มูน่าสัมผัสได้ถึงดวงดาวที่ส่องแสงหม่นลงจากความสับสนในใจใครบางคน...'
-              });
+              state.logs.push({type:'system',text:'✨ ระหว่างทาง มูน่าสัมผัสได้ถึงดวงดาวที่ส่องแสงหม่นลงจากความสับสนในใจใครบางคน...'});
               AudioEngine.chime();
-            } else {
-              advanceToMainScene(ch.next);
-            }
+            } else advanceToMainScene(ch.next);
           }
-        } else {
-          advanceToMainScene(ch.next);
-        }
+        } else advanceToMainScene(ch.next);
         saveState();
         renderAll();
       }
