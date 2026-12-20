@@ -4578,6 +4578,12 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       return {chapter:'เหตุการณ์สุ่มระหว่างทาง • พบผู้เดินทาง',badge:'✨ พบตัวละคร '+String(index+5).padStart(2,'0')+'/50',title:name+' • '+lesson,location,mood:'"'+dilemma+'..."',hint:'ใช้ศาสตร์โหรกระต่ายช่วย '+name+' สำรวจ '+lesson+' โดยไม่ตัดสิน',paragraphs:[name+' '+species+' กำลังนั่งพักอยู่ที่'+location+' เมื่อเห็นมูน่าเดินเข้ามา เขาจึงเล่าความในใจว่า "'+dilemma+'"','มูน่าเปิดเข็มทิศดารา แสงดาวเผยให้เห็นว่าปัญหานี้อาจมีความต้องการบางอย่างซ่อนอยู่ใต้ความคิดเดิมๆ','คุณจะเลือกช่วยเขาด้วยวิธีใด?'],choices:options};
     }
     GENERATED_CHARACTER_CATALOG.forEach((profile,index)=>{RANDOM_ENCOUNTERS[GENERATED_CHARACTER_IDS[index]]=createGeneratedCharacter(profile,index);});
+    // ทุกฉากพบตัวละครมีทางเลือกที่ต้องปลดล็อก 2 ทางเลือก โดยแสดงเฉพาะเงื่อนไข
+    Object.values(RANDOM_ENCOUNTERS).forEach(npcScene=>{
+      if(!npcScene||!Array.isArray(npcScene.choices)||npcScene.choices.length<4)return;
+      npcScene.choices[2].requires={stats:{courage:7}};
+      npcScene.choices[3].requires={stats:{wisdom:7,empathy:7}};
+    });
 
     const RANDOM_WORLD_EVENTS = {
       evt_meteor_shower: {
@@ -7986,7 +7992,7 @@ function advanceToMainScene(nextId){const n=sceneChapterNumber(nextId);if(n&&n>(
       }
     }
 
-function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},missing=[];Object.entries(req.stats||{}).forEach(([key,min])=>{const current=Number(state[key]||0),labels={wisdom:'ปัญญาโหร',empathy:'เมตตา',courage:'ความกล้า'};if(current<min)missing.push((labels[key]||key)+' '+min+' (ปัจจุบัน '+current+')');});const unlocked=astroData().unlockedSkills||[];(req.skills||[]).forEach(id=>{if(!unlocked.includes(id)){const skill=ASTRO_SKILLS.find(x=>x.id===id);missing.push('ปลดล็อก Skill Tree: '+(skill?skill.name:id));}});return{unlocked:missing.length===0,missing};}
+function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},missing=[];Object.entries(req.stats||{}).forEach(([key,min])=>{const current=Number(state[key]||0),labels={wisdom:'ปัญญาโหร',empathy:'เมตตา',courage:'ความกล้า'};if(current<min)missing.push((labels[key]||key)+' อย่างน้อย '+min);});const unlocked=astroData().unlockedSkills||[];(req.skills||[]).forEach(id=>{if(!unlocked.includes(id)){const skill=ASTRO_SKILLS.find(x=>x.id===id);missing.push('ต้องปลดล็อก Skill Tree: '+(skill?skill.name:id));}});return{unlocked:missing.length===0,missing};}
     function renderAll() {
       refreshDailyProgress();
       renderTimeTheme();
@@ -8168,8 +8174,7 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
               <div class="flex items-start gap-2.5">
                 <span class="w-5 h-5 rounded-md bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
                 <div class="text-sm font-medium text-white leading-snug">${ch.label}</div>
-                ${ch.exp ? `<div class="text-[10px] text-amber-200/80 mt-1">รางวัล ${ch.exp} EXP</div>` : ''}
-                ${!requirement.unlocked ? `<div class="text-[10px] text-rose-200/80 mt-1">ล็อก: ${requirement.missing.join(' • ')}</div>` : ''}
+                ${!requirement.unlocked ? `<div class="text-[10px] text-rose-200/80 mt-1">เงื่อนไขปลดล็อก: ${requirement.missing.join(' • ')}</div>` : ''}
               </div>
               <i data-lucide="chevron-right" class="w-4 h-4 text-amber-300/70 shrink-0 mt-1"></i>
             </button>
@@ -8247,7 +8252,7 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
         if (ch.effects.addItem && !state.inventory.includes(ch.effects.addItem)) {
           state.inventory.push(ch.effects.addItem);
           const item = ITEMS_DB[ch.effects.addItem];
-          if (item) showToast(`ได้รับ: ${item.name}`);
+          if (item) showToast('มูน่าได้รับของฝากชิ้นใหม่แล้ว');
         }
         if (ch.effects.addTruth && !state.truths.includes(ch.effects.addTruth)) {
           state.truths.push(ch.effects.addTruth);
@@ -8256,6 +8261,17 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
         }
         if (ch.effects.addTruth2 && !state.truths.includes(ch.effects.addTruth2)) {
           state.truths.push(ch.effects.addTruth2);
+        }
+      }
+
+      // NPC มอบของฝากแบบสุ่มให้มูน่า โดยไม่เปิดเผยชนิดไอเทมล่วงหน้า
+      if(isRandomEnc){
+        const giftPool=['tea','lantern_charm','honey_bun','mirror_shard'].filter(id=>!state.inventory.includes(id));
+        if(giftPool.length){
+          const giftedId=giftPool[Math.floor(Math.random()*giftPool.length)];
+          state.inventory.push(giftedId);
+          state.logs.push({type:'system',text:'🎁 '+(scene.title||'เพื่อนร่วมทาง')+' ฝากของชิ้นหนึ่งไว้ให้มูน่าเพื่อเป็นกำลังใจในการเดินทาง'});
+          showToast('NPC มอบของฝากให้มูน่าแล้ว');
         }
       }
 
