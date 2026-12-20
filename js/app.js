@@ -8520,13 +8520,21 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
       if (isRandomEnc || isWorldEvent) {
         const nextScene = state.pendingNextScene || 'ch1_forest_entry';
         state.pendingNextScene = null;
-        if (isRandomCycleComplete()) {
-          state.pendingNextScene = nextScene;
-          state.sceneId = 'elder_truth_finale';
-          state.logs.push({type:'system',text:'ครบทั้งคลังตัวละครและเหตุการณ์สุ่มแล้ว ปู่โหรกำลังรอมูน่ากลับไปทบทวนการเดินทาง'});
-        } else {
-          advanceToMainScene(nextScene);
+        const kind = isWorldEvent ? 'world' : 'encounter';
+        const ids = isWorldEvent ? Object.keys(RANDOM_WORLD_EVENTS) : Object.keys(RANDOM_ENCOUNTERS);
+        const seen = isWorldEvent ? state.seenWorldEvents : state.seenEncounters;
+        if (ids.length > 0 && ids.every(id => seen.includes(id))) {
+          if (isWorldEvent) state.seenWorldEvents = [];
+          else state.seenEncounters = [];
+          const history = loadEventHistory();
+          if (isWorldEvent) history.seenWorldEvents = [];
+          else history.seenEncounters = [];
+          saveEventHistory(history);
+          state.logs.push({type:'system',text:isWorldEvent
+            ? 'ครบเหตุการณ์สุ่มทั้ง 40 แบบแล้ว วงจรเหตุการณ์เริ่มต้นใหม่ทันที'
+            : 'พบตัวละครครบทั้ง 50 ตัวแล้ว วงจรการพบเจอเริ่มต้นใหม่ทันที'});
         }
+        advanceToMainScene(nextScene);
         saveState();
         renderAll();
         return;
@@ -8535,16 +8543,12 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
       if (ch.next === 'finale_resolve') {
         resolveFinale();
       } else {
-        // Finish a cycle only after all NPCs AND all world events have been seen.
         const allWorldIds = Object.keys(RANDOM_WORLD_EVENTS);
         const allEncIds = Object.keys(RANDOM_ENCOUNTERS);
         const remainingWorld = allWorldIds.filter(id => !state.seenWorldEvents.includes(id));
         const remainingEnc = allEncIds.filter(id => !state.seenEncounters.includes(id));
 
-        if (isRandomCycleComplete()) {
-          state.pendingNextScene = ch.next;
-          state.sceneId = 'elder_truth_finale';
-        } else if ((remainingWorld.length || remainingEnc.length) && Math.random() < 0.7) {
+        if ((remainingWorld.length || remainingEnc.length) && Math.random() < 0.7) {
           const canWorld = remainingWorld.length > 0;
           const canEnc = remainingEnc.length > 0;
           const pickWorld = canWorld && canEnc ? Math.random() < 0.5 : canWorld;
