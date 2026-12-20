@@ -7585,7 +7585,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
 
 function localDateKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d;}
 function dateKeyOffset(key,offset){const d=new Date(key+'T12:00:00');d.setDate(d.getDate()+offset);return localDateKey(d);}
-function sceneChapterNumber(sceneId){const scene=SCENES[sceneId];if(!scene)return 0;const m=String(scene.chapter||'').match(/บทที่\\s*(\\d+)/);return m?Number(m[1]):0;}
+function sceneChapterNumber(sceneId){const scene=SCENES[sceneId];if(!scene)return 0;const m=String(scene.chapter||'').match(/บทที่\s*(\d+)/);return m?Number(m[1]):0;}
 function addCharacterExp(amount,reason){const gain=Math.max(0,Math.floor(Number(amount)||0));if(!gain)return;state.characterExp=(state.characterExp||0)+gain;let leveled=false;while(state.characterExp>=100+((state.characterLevel||1)-1)*50){state.characterExp-=100+((state.characterLevel||1)-1)*50;state.characterLevel=(state.characterLevel||1)+1;leveled=true;if(state.characterLevel%2===0){const a=astroData();a.bonusPoints=(a.bonusPoints||0)+1;state.logs.push({type:'system',text:'เลื่อนระดับตัวละคร! ได้รับ Skill Point พิเศษ 1 แต้ม'});}}state.logs.push({type:'system',text:'ได้รับประสบการณ์จากการเดินทาง'+(reason?' • '+reason:'')});showToast(leveled?'มูน่าเติบโตขึ้นอีกระดับแล้ว':'ได้รับประสบการณ์จากการเดินทาง');}
 function refreshDailyProgress(){const today=localDateKey();if(state.dailyQuotaDate!==today){state.dailyQuotaDate=today;state.chaptersPlayedToday=0;if(state.sceneId==='daily_rest'&&state.dailyLockedNextScene){state.sceneId=state.dailyLockedNextScene;state.dailyLockedNextScene=null;}const n=sceneChapterNumber(state.sceneId);if(n){state.chaptersPlayedToday=1;state.dailyCurrentChapter=n;}else state.dailyCurrentChapter=0;}if(state.lastPlayedDate!==today){const prior=Boolean(state.lastPlayedDate);state.loginStreak=state.lastPlayedDate===dateKeyOffset(today,-1)?(state.loginStreak||0)+1:1;state.lastPlayedDate=today;if(prior&&state.loginStreak>1){addCharacterExp(40+Math.min(5,state.loginStreak-2)*10,'โบนัสเข้าเล่นต่อเนื่อง '+state.loginStreak+' วัน');if(state.loginStreak%3===0){const a=astroData();a.bonusPoints=(a.bonusPoints||0)+1;showToast('Streak '+state.loginStreak+' วัน! ได้รับ Skill Point พิเศษ +1');}}saveState();}}
 function advanceToMainScene(nextId){const n=sceneChapterNumber(nextId);if(n&&n>(state.dailyCurrentChapter||0)){if((state.chaptersPlayedToday||0)>=2){state.dailyLockedNextScene=nextId;state.sceneId='daily_rest';showToast('วันนี้เล่นครบ 2 บทแล้ว • บทถัดไปเปิดพรุ่งนี้');return;}state.chaptersPlayedToday=(state.chaptersPlayedToday||0)+1;state.dailyCurrentChapter=n;}state.sceneId=nextId;}
@@ -8927,19 +8927,157 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
 
     
     // RABBITASTRO NATAL SYSTEM v1: additive feature; legacy game formulas are unchanged.
-    const ASTRO_SKILLS=[{id:'seer',name:'Seer',desc:'อ่านสัญญาณและรูปแบบชีวิต',cost:1,requires:[],stat:'wisdom',bonus:1,effect:'โบนัส +1 เมื่อทดสอบปัญญา'},{id:'elementalist',name:'Elementalist',desc:'ประยุกต์พลังธาตุเข้ากับการลงมือทำ',cost:2,requires:['seer'],stat:'courage',bonus:1,effect:'โบนัส +1 เมื่อทดสอบความกล้า'},{id:'stargazer',name:'Stargazer',desc:'อ่านจังหวะและความสัมพันธ์',cost:2,requires:['seer'],stat:'wisdom',bonus:1,effect:'โบนัส +1 เมื่อทดสอบปัญญาในช่วงกลางคืน'},{id:'shadowWalker',name:'Shadow Walker',desc:'เผชิญเงาและแรงขับภายใน',cost:3,requires:['elementalist','stargazer'],stat:'courage',bonus:1,effect:'โบนัส +1 เมื่อทดสอบความกล้า เมื่อ Self-Awareness ถึง Lv.4'}];
-    const ZODIAC=[['มังกร',12,22,1,19,'ดิน'],['กุมภ์',1,20,2,18,'ลม'],['มีน',2,19,3,20,'น้ำ'],['เมษ',3,21,4,19,'ไฟ'],['พฤษภ',4,20,5,20,'ดิน'],['เมถุน',5,21,6,20,'ลม'],['กรกฎ',6,21,7,22,'น้ำ'],['สิงห์',7,23,8,22,'ไฟ'],['กันย์',8,23,9,22,'ดิน'],['ตุลย์',9,23,10,22,'ลม'],['พิจิก',10,23,11,21,'น้ำ'],['ธนู',11,22,12,21,'ไฟ']];
-    function astroData(){if(!state.astrology||typeof state.astrology!=='object')state.astrology={schemaVersion:3,birthDate:'',birthTime:'',unlockedSkills:[],mastery:0,bonusPoints:0};const a=state.astrology;if(!Array.isArray(a.unlockedSkills))a.unlockedSkills=[];if(typeof a.mastery!=='number')a.mastery=0;if(typeof a.bonusPoints!=='number')a.bonusPoints=0;a.schemaVersion=3;return a;}
-    function zodiacFor(v){if(!v)return null;const d=new Date(v+'T12:00:00');if(isNaN(d))return null;const m=d.getMonth()+1,day=d.getDate();return ZODIAC.find(z=>{const after=m>z[1]||(m===z[1]&&day>=z[2]),before=m<z[3]||(m===z[3]&&day<=z[4]);return z[1]>z[3]?after||before:after&&before;})||null;}
+    const ASTRO_SKILL_PATHS = [
+      { id: 'seer', name: 'Seer', subtitle: 'สายปัญญาโหร • อ่านรูปแบบและความจริง' },
+      { id: 'elementalist', name: 'Elementalist', subtitle: 'สายพลังธาตุ • เปลี่ยนความเข้าใจเป็นการลงมือทำ' },
+      { id: 'stargazer', name: 'Stargazer', subtitle: 'สายดารา • อ่านจังหวะและความสัมพันธ์' },
+      { id: 'shadowWalker', name: 'Shadow Walker', subtitle: 'สายเงา • เผชิญแรงขับและบูรณาการตัวตน' }
+    ];
+    const ASTRO_SKILLS = [
+      { id: 'seer', name: 'อ่านรหัสดาว', path: 'seer', tier: 1, maxLevel: 3, costPerLevel: 1, requires: [], stat: 'wisdom', bonus: 1, condition: 'always', effect: 'เพิ่มโบนัสปัญญาโหร +1 ต่อระดับ' },
+      { id: 'seer_insight', name: 'มองทะลุรูปแบบ', path: 'seer', tier: 2, maxLevel: 3, costPerLevel: 1, requires: [{ id: 'seer', level: 2 }], stat: 'wisdom', bonus: 1, condition: 'always', effect: 'เพิ่มโบนัสปัญญาโหร +1 ต่อระดับ' },
+      { id: 'seer_oracle', name: 'ญาณหยั่งรู้', path: 'seer', tier: 3, maxLevel: 3, costPerLevel: 2, requires: [{ id: 'seer_insight', level: 2 }], stat: 'wisdom', bonus: 1, condition: 'truths2', effect: 'เพิ่มโบนัสปัญญาโหรเมื่อสะสมสัจธรรมอย่างน้อย 2 ชิ้น' },
+      { id: 'elementalist', name: 'ประสานธาตุ', path: 'elementalist', tier: 1, maxLevel: 3, costPerLevel: 1, requires: [], stat: 'courage', bonus: 1, condition: 'always', effect: 'เพิ่มโบนัสความกล้า +1 ต่อระดับ' },
+      { id: 'elemental_flow', name: 'กระแสธาตุ', path: 'elementalist', tier: 2, maxLevel: 3, costPerLevel: 1, requires: [{ id: 'elementalist', level: 2 }], stat: 'courage', bonus: 1, condition: 'starlight5', effect: 'เพิ่มโบนัสความกล้าเมื่อพลังดาวอย่างน้อย 5' },
+      { id: 'elemental_synthesis', name: 'หลอมรวมธาตุ', path: 'elementalist', tier: 3, maxLevel: 3, costPerLevel: 2, requires: [{ id: 'elemental_flow', level: 2 }], stat: 'courage', bonus: 1, condition: 'wisdom7', effect: 'เพิ่มโบนัสความกล้าเมื่อปัญญาโหรอย่างน้อย 7' },
+      { id: 'stargazer', name: 'อ่านจังหวะดารา', path: 'stargazer', tier: 1, maxLevel: 3, costPerLevel: 1, requires: [], stat: 'wisdom', bonus: 1, condition: 'night', effect: 'เพิ่มโบนัสปัญญาโหรในช่วงกลางคืน' },
+      { id: 'constellation_reader', name: 'ถอดรหัสกลุ่มดาว', path: 'stargazer', tier: 2, maxLevel: 3, costPerLevel: 1, requires: [{ id: 'stargazer', level: 2 }], stat: 'wisdom', bonus: 1, condition: 'night', effect: 'เพิ่มโบนัสปัญญาโหรในช่วงกลางคืน' },
+      { id: 'celestial_timing', name: 'จังหวะจักรวาล', path: 'stargazer', tier: 3, maxLevel: 3, costPerLevel: 2, requires: [{ id: 'constellation_reader', level: 2 }], stat: 'wisdom', bonus: 1, condition: 'nightAwareness5', effect: 'เพิ่มโบนัสปัญญาโหรยามค่ำเมื่อ Self-Awareness อย่างน้อย 5' },
+      { id: 'shadowWalker', name: 'เผชิญเงา', path: 'shadowWalker', tier: 1, maxLevel: 3, costPerLevel: 1, requires: [], stat: 'courage', bonus: 1, condition: 'awareness4', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness อย่างน้อย 4' },
+      { id: 'shadow_integration', name: 'ผสานด้านเงา', path: 'shadowWalker', tier: 2, maxLevel: 3, costPerLevel: 1, requires: [{ id: 'shadowWalker', level: 2 }], stat: 'courage', bonus: 1, condition: 'awareness5Empathy7', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness 5 และเมตตา 7 ขึ้นไป' },
+      { id: 'eclipse_guardian', name: 'ผู้พิทักษ์คราส', path: 'shadowWalker', tier: 3, maxLevel: 3, costPerLevel: 2, requires: [{ id: 'shadow_integration', level: 2 }], stat: 'courage', bonus: 1, condition: 'awareness7', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness อย่างน้อย 7' }
+    ];    const ZODIAC=[['มังกร',12,22,1,19,'ดิน'],['กุมภ์',1,20,2,18,'ลม'],['มีน',2,19,3,20,'น้ำ'],['เมษ',3,21,4,19,'ไฟ'],['พฤษภ',4,20,5,20,'ดิน'],['เมถุน',5,21,6,20,'ลม'],['กรกฎ',6,21,7,22,'น้ำ'],['สิงห์',7,23,8,22,'ไฟ'],['กันย์',8,23,9,22,'ดิน'],['ตุลย์',9,23,10,22,'ลม'],['พิจิก',10,23,11,21,'น้ำ'],['ธนู',11,22,12,21,'ไฟ']];
+    function astroData() {
+      if (!state.astrology || typeof state.astrology !== 'object') {
+        state.astrology = { schemaVersion: 4, birthDate: '', birthTime: '', unlockedSkills: [], skillLevels: {}, mastery: 0, bonusPoints: 0 };
+      }
+      const a = state.astrology;
+      if (!Array.isArray(a.unlockedSkills)) a.unlockedSkills = [];
+      if (!a.skillLevels || typeof a.skillLevels !== 'object' || Array.isArray(a.skillLevels)) {
+        a.skillLevels = {};
+        a.unlockedSkills.forEach(id => { a.skillLevels[id] = 1; });
+      }
+      ASTRO_SKILLS.forEach(skill => {
+        const level = Number(a.skillLevels[skill.id] || 0);
+        a.skillLevels[skill.id] = Math.max(0, Math.min(skill.maxLevel, Number.isFinite(level) ? Math.floor(level) : 0));
+      });
+      a.unlockedSkills = ASTRO_SKILLS.filter(skill => a.skillLevels[skill.id] > 0).map(skill => skill.id);
+      if (typeof a.mastery !== 'number') a.mastery = 0;
+      if (typeof a.bonusPoints !== 'number') a.bonusPoints = 0;
+      a.schemaVersion = 4;
+      return a;
+    }
+        function zodiacFor(v){if(!v)return null;const d=new Date(v+'T12:00:00');if(isNaN(d))return null;const m=d.getMonth()+1,day=d.getDate();return ZODIAC.find(z=>{const after=m>z[1]||(m===z[1]&&day>=z[2]),before=m<z[3]||(m===z[3]&&day<=z[4]);return z[1]>z[3]?after||before:after&&before;})||null;}
     function rabbitBirthDigit(v){let n=v.replace(/\D/g,'').split('').reduce((a,b)=>a+Number(b),0);while(n>9)n=String(n).split('').reduce((a,b)=>a+Number(b),0);return n||9;}
-    function astroPoints(){const earned=Math.floor((state.stepsTraveled||0)/4)+Math.floor(((state.selfAwareness||1)-1)/2)+(astroData().bonusPoints||0);const spent=ASTRO_SKILLS.reduce((n,skill)=>n+(astroData().unlockedSkills.includes(skill.id)?skill.cost:0),0);return Math.max(0,earned-spent);}
-    function astroCheckBonus(stat){const a=astroData();return ASTRO_SKILLS.reduce((sum,skill)=>{if(!a.unlockedSkills.includes(skill.id))return sum;if(skill.id==='stargazer')return sum+(stat==='wisdom'&&TIME_PHASES[state.timePhase]?.isNight?skill.bonus:0);if(skill.id==='shadowWalker')return sum+(stat==='courage'&&(state.selfAwareness||1)>=4?skill.bonus:0);return sum+(skill.stat===stat?skill.bonus:0);},0);}
-    function renderAstro(){const a=astroData(),date=document.getElementById('natal-date'),time=document.getElementById('natal-time');if(!date||!time)return;if(document.activeElement!==date)date.value=a.birthDate||'';if(document.activeElement!==time)time.value=a.birthTime||'';const z=zodiacFor(a.birthDate),status=document.getElementById('natal-status'),out=document.getElementById('natal-results');status.textContent=a.birthDate?'บันทึกข้อมูลแล้ว':'ยังไม่กรอกข้อมูล • เริ่มเกมได้ตามปกติ';out.innerHTML=a.birthDate?'<div class="rounded-xl bg-slate-950/50 p-3 border border-amber-300/20"><b class="text-amber-200">โหรกระต่าย</b><p class="mt-1">เลขวันเกิดเสริม '+rabbitBirthDigit(a.birthDate)+' • ใช้เป็นข้อมูลประกอบใหม่ ไม่แทนสูตรเดิม</p></div><div class="rounded-xl bg-slate-950/50 p-3 border border-cyan-300/20"><b class="text-cyan-200">Western Astrology</b><p class="mt-1">ราศีอาทิตย์ '+(z?z[0]:'—')+' • ธาตุ'+(z?z[5]:'—')+'</p><p class="text-[10px] mt-1 text-indigo-200/60">'+(a.birthTime?'มีเวลาเกิด แต่ไม่มีสถานที่ จึงไม่คำนวณลัคนา/เรือน':'ไม่มีเวลาเกิด: แสดงเฉพาะราศีอาทิตย์')+'</p></div>':'<p class="text-indigo-200/70">เพิ่มวันเกิดภายหลังได้ ไม่กระทบการเริ่มเกม</p>';
-    const pts=astroPoints();document.getElementById('astro-skill-tree').innerHTML=ASTRO_SKILLS.map((s,i)=>{const on=a.unlockedSkills.includes(s.id),prereqs=s.requires.every(id=>a.unlockedSkills.includes(id)),can=pts>=s.cost&&prereqs&&!on,lockedBy=s.requires.filter(id=>!a.unlockedSkills.includes(id)).map(id=>ASTRO_SKILLS.find(x=>x.id===id).name);return '<div class="relative rounded-xl border '+(on?'border-emerald-300/40 bg-emerald-400/10':'border-indigo-300/20 bg-slate-950/55')+' p-3"><div class="flex items-start gap-3"><span class="grid place-items-center w-8 h-8 rounded-lg '+(on?'bg-emerald-300/20 text-emerald-200':'bg-indigo-300/10 text-indigo-200')+' text-xs font-bold shrink-0">'+(i+1)+'</span><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><b class="text-xs text-indigo-50">'+s.name+'</b><span class="text-[9px] rounded-full px-2 py-0.5 '+(on?'bg-emerald-300/15 text-emerald-200':'bg-indigo-300/10 text-indigo-200/70')+'">'+(on?'ปลดล็อกแล้ว':prereqs?'พร้อมปลดล็อก':'รอทักษะก่อนหน้า')+'</span></div><p class="text-[10px] text-indigo-200/70 mt-1">'+s.desc+'</p><p class="text-[10px] text-cyan-100/80 mt-1">'+s.effect+'</p>'+(lockedBy.length?'<p class="text-[9px] text-amber-200/70 mt-1">ต้องปลดล็อก: '+lockedBy.join(' + ')+'</p>':'')+'<div class="flex items-center justify-between gap-2 mt-2"><small class="text-[9px] text-indigo-200/60">ใช้ '+s.cost+' แต้มสกิล</small><button type="button" data-astro-skill="'+s.id+'" '+(!can?'disabled':'')+' class="px-3 py-1.5 rounded-lg text-[10px] font-bold '+(can?'bg-amber-300 text-slate-950':'bg-slate-800 text-slate-500')+'">'+(on?'เรียนรู้แล้ว':can?'ปลดล็อก':'ยังปลดไม่ได้')+'</button></div></div></div></div>';}).join('');
-    document.getElementById('astro-mastery').textContent='Character Lv.'+(state.characterLevel||1)+' • EXP '+(state.characterExp||0)+' • Streak '+(state.loginStreak||0)+' วัน • Skill Point '+pts+' • Self-Awareness Lv.'+(state.selfAwareness||1);
-    const cycle=['เริ่มต้น','เติบโต','เปลี่ยนผ่าน','ทบทวน'][Math.floor((new Date().getDate()-1)/8)%4];document.getElementById('astro-codex').innerHTML='<p><b class="text-purple-200">Celestial Cycle:</b> '+cycle+' (ธีมสะท้อนจังหวะ ไม่ใช่ตำแหน่งดาวเรียลไทม์)</p><p class="mt-2"><b class="text-purple-200">Elemental Affinity:</b> '+(z?'ธาตุ'+z[5]+' จากราศีอาทิตย์':'รอข้อมูลวันเกิด')+'</p><p class="mt-2"><b class="text-purple-200">Shadow Destiny:</b> '+(z?'สำรวจด้านเกินพอดีและด้านที่ยังไม่กล้าใช้ของธาตุ'+z[5]+' โดยไม่ตีตราว่าเป็นชะตาตายตัว':'กรอกวันเกิดเพื่อเปิดบทอ่านเงาเชิงสัญลักษณ์')+'</p><p class="mt-2 text-[10px] text-indigo-200/60">การอ่านนี้เป็นเครื่องมือสำรวจตัวเอง ไม่ใช่ข้อสรุปตายตัว</p>';}
-    function bindAstro(){const form=document.getElementById('natal-form');if(!form)return;form.addEventListener('submit',e=>{e.preventDefault();const a=astroData();a.birthDate=document.getElementById('natal-date').value;a.birthTime=document.getElementById('natal-time').value;saveState();renderAstro();showToast('บันทึกดวงกำเนิดแล้ว');});document.getElementById('natal-clear').addEventListener('click',()=>{const a=astroData();a.birthDate='';a.birthTime='';saveState();renderAstro();showToast('ลบข้อมูลวันเกิดแล้ว');});document.getElementById('astro-skill-tree').addEventListener('click',e=>{const b=e.target.closest('[data-astro-skill]');if(!b)return;const a=astroData(),s=ASTRO_SKILLS.find(x=>x.id===b.dataset.astroSkill);if(!s||a.unlockedSkills.includes(s.id)||astroPoints()<s.cost||!s.requires.every(id=>a.unlockedSkills.includes(id)))return;a.unlockedSkills.push(s.id);a.mastery+=s.cost;saveState();renderAstro();showToast('ปลดล็อก '+s.name+' แล้ว');});renderAstro();}
-    astroData();window.addEventListener('load',bindAstro);
+    function astroPoints() {
+      const earned = Math.floor((state.stepsTraveled || 0) / 4) + Math.floor(((state.selfAwareness || 1) - 1) / 2) + (astroData().bonusPoints || 0);
+      const levels = astroData().skillLevels;
+      const spent = ASTRO_SKILLS.reduce((total, skill) => total + (levels[skill.id] || 0) * skill.costPerLevel, 0);
+      return Math.max(0, earned - spent);
+    }
+    function skillConditionMet(skill) {
+      switch (skill.condition) {
+        case 'night': return Boolean(TIME_PHASES[state.timePhase]?.isNight);
+        case 'truths2': return (state.truths || []).length >= 2;
+        case 'starlight5': return (state.starlight || 0) >= 5;
+        case 'wisdom7': return (state.wisdom || 0) >= 7;
+        case 'nightAwareness5': return Boolean(TIME_PHASES[state.timePhase]?.isNight) && (state.selfAwareness || 1) >= 5;
+        case 'awareness4': return (state.selfAwareness || 1) >= 4;
+        case 'awareness5Empathy7': return (state.selfAwareness || 1) >= 5 && (state.empathy || 0) >= 7;
+        case 'awareness7': return (state.selfAwareness || 1) >= 7;
+        default: return true;
+      }
+    }
+    function astroCheckBonus(stat) {
+      const levels = astroData().skillLevels;
+      return ASTRO_SKILLS.reduce((sum, skill) => {
+        const level = levels[skill.id] || 0;
+        if (!level || skill.stat !== stat || !skillConditionMet(skill)) return sum;
+        return sum + skill.bonus * level;
+      }, 0);
+    }
+        function renderAstro() {
+      const a = astroData();
+      const date = document.getElementById('natal-date');
+      const time = document.getElementById('natal-time');
+      if (!date || !time) return;
+      if (document.activeElement !== date) date.value = a.birthDate || '';
+      if (document.activeElement !== time) time.value = a.birthTime || '';
+      const z = zodiacFor(a.birthDate);
+      const status = document.getElementById('natal-status');
+      const out = document.getElementById('natal-results');
+      status.textContent = a.birthDate ? 'บันทึกข้อมูลแล้ว' : 'ยังไม่กรอกข้อมูล • เริ่มเกมได้ตามปกติ';
+      out.innerHTML = a.birthDate
+        ? '<div class="rounded-xl bg-slate-950/50 p-3 border border-amber-300/20"><b class="text-amber-200">โหรกระต่าย</b><p class="mt-1">เลขวันเกิดเสริม ' + rabbitBirthDigit(a.birthDate) + ' • ใช้เป็นข้อมูลประกอบใหม่ ไม่แทนสูตรเดิม</p></div><div class="rounded-xl bg-slate-950/50 p-3 border border-cyan-300/20"><b class="text-cyan-200">Western Astrology</b><p class="mt-1">ราศีอาทิตย์ ' + (z ? z[0] : '—') + ' • ธาตุ' + (z ? z[5] : '—') + '</p><p class="text-[10px] mt-1 text-indigo-200/60">' + (a.birthTime ? 'มีเวลาเกิด แต่ไม่มีสถานที่ จึงไม่คำนวณลัคนา/เรือน' : 'ไม่มีเวลาเกิด: แสดงเฉพาะราศีอาทิตย์') + '</p></div>'
+        : '<p class="text-indigo-200/70">เพิ่มวันเกิดภายหลังได้ ไม่กระทบการเริ่มเกม</p>';
+
+      const pts = astroPoints();
+      const levels = a.skillLevels;
+      const tree = document.getElementById('astro-skill-tree');
+      tree.innerHTML = ASTRO_SKILL_PATHS.map(path => {
+        const nodes = ASTRO_SKILLS.filter(skill => skill.path === path.id).map(skill => {
+          const level = levels[skill.id] || 0;
+          const unmet = skill.requires.filter(req => (levels[req.id] || 0) < req.level);
+          const available = unmet.length === 0;
+          const canUpgrade = available && level < skill.maxLevel && pts >= skill.costPerLevel;
+          const prereqText = unmet.map(req => {
+            const prior = ASTRO_SKILLS.find(item => item.id === req.id);
+            return prior.name + ' Lv.' + req.level + ' (ปัจจุบัน Lv.' + (levels[req.id] || 0) + ')';
+          }).join(' • ');
+          const stateLabel = level >= skill.maxLevel ? 'ระดับสูงสุด' : level > 0 ? 'พัฒนาแล้ว' : available ? 'ปลดล็อกแล้ว' : 'ล็อกตามสายสกิล';
+          const levelText = 'Lv.' + level + ' / ' + skill.maxLevel;
+          const progressionText = skill.tier < 3
+            ? (level >= 2 ? 'ปลดล็อกสกิลถัดไปในสายแล้ว' : 'พัฒนาถึง Lv.2 เพื่อปลดล็อกสกิลถัดไป')
+            : 'สกิลขั้นปลายของสายนี้';
+          const buttonText = level === 0 ? 'เรียนรู้สกิล' : level >= skill.maxLevel ? 'เต็มระดับแล้ว' : 'อัปเกรด Lv.' + level + ' → Lv.' + (level + 1);
+          return '<div class="relative rounded-xl border ' + (level > 0 ? 'border-emerald-300/40 bg-emerald-400/10' : available ? 'border-amber-300/30 bg-amber-400/5' : 'border-indigo-300/20 bg-slate-950/55') + ' p-3">' +
+            '<div class="flex items-start gap-3"><span class="grid place-items-center w-9 h-9 rounded-lg ' + (level > 0 ? 'bg-emerald-300/20 text-emerald-200' : 'bg-indigo-300/10 text-indigo-200') + ' text-xs font-bold shrink-0">' + skill.tier + '</span>' +
+            '<div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><b class="text-xs text-indigo-50">' + skill.name + '</b><span class="text-[9px] rounded-full px-2 py-0.5 ' + (level > 0 ? 'bg-emerald-300/15 text-emerald-200' : available ? 'bg-amber-300/15 text-amber-100' : 'bg-indigo-300/10 text-indigo-200/70') + '">' + stateLabel + '</span><span class="text-[10px] text-cyan-100 font-semibold">' + levelText + '</span></div>' +
+            '<p class="text-[10px] text-indigo-200/70 mt-1">' + skill.effect + '</p>' +
+            (unmet.length ? '<p class="text-[9px] text-amber-200/80 mt-1">ต้องพัฒนาก่อน: ' + prereqText + '</p>' : '<p class="text-[9px] text-indigo-200/60 mt-1">' + progressionText + '</p>') +
+            '<div class="flex items-center justify-between gap-2 mt-2"><small class="text-[9px] text-indigo-200/60">' + (level >= skill.maxLevel ? 'ใช้แต้มครบแล้ว' : 'ใช้ ' + skill.costPerLevel + ' Skill Point ต่อระดับ') + '</small>' +
+            '<button type="button" data-astro-skill="' + skill.id + '" ' + (!canUpgrade ? 'disabled' : '') + ' class="px-3 py-1.5 rounded-lg text-[10px] font-bold ' + (canUpgrade ? 'bg-amber-300 text-slate-950' : 'bg-slate-800 text-slate-500') + '">' + buttonText + '</button></div></div></div></div>';
+        }).join('<div class="flex justify-center py-1 text-indigo-300/50"><span class="text-xs">↓</span></div>');
+        return '<section class="rounded-2xl border border-indigo-300/20 bg-indigo-950/20 p-3 mb-3"><div class="mb-2"><b class="text-sm text-purple-100">' + path.name + '</b><p class="text-[10px] text-indigo-200/60 mt-0.5">' + path.subtitle + '</p></div><div class="space-y-1">' + nodes + '</div></section>';
+      }).join('');
+
+      document.getElementById('astro-mastery').textContent = 'Character Lv.' + (state.characterLevel || 1) + ' • EXP ' + (state.characterExp || 0) + ' • Streak ' + (state.loginStreak || 0) + ' วัน • Skill Point ' + pts + ' • Self-Awareness Lv.' + (state.selfAwareness || 1);
+      const cycle = ['เริ่มต้น', 'เติบโต', 'เปลี่ยนผ่าน', 'ทบทวน'][Math.floor((new Date().getDate() - 1) / 8) % 4];
+      document.getElementById('astro-codex').innerHTML = '<p><b class="text-purple-200">Celestial Cycle:</b> ' + cycle + ' (ธีมสะท้อนจังหวะ ไม่ใช่ตำแหน่งดาวเรียลไทม์)</p><p class="mt-2"><b class="text-purple-200">Elemental Affinity:</b> ' + (z ? 'ธาตุ' + z[5] + ' จากราศีอาทิตย์' : 'รอข้อมูลวันเกิด') + '</p><p class="mt-2"><b class="text-purple-200">Shadow Destiny:</b> ' + (z ? 'สำรวจด้านเกินพอดีและด้านที่ยังไม่กล้าใช้ของธาตุ' + z[5] + ' โดยไม่ตีตราว่าเป็นชะตาตายตัว' : 'กรอกวันเกิดเพื่อเปิดบทอ่านเงาเชิงสัญลักษณ์') + '</p><p class="mt-2 text-[10px] text-indigo-200/60">การอ่านนี้เป็นเครื่องมือสำรวจตัวเอง ไม่ใช่ข้อสรุปตายตัว</p>';
+    }
+        function bindAstro() {
+      const form = document.getElementById('natal-form');
+      if (!form) return;
+      form.addEventListener('submit', e => {
+        e.preventDefault();
+        const a = astroData();
+        a.birthDate = document.getElementById('natal-date').value;
+        a.birthTime = document.getElementById('natal-time').value;
+        saveState(); renderAstro(); showToast('บันทึกดวงกำเนิดแล้ว');
+      });
+      document.getElementById('natal-clear').addEventListener('click', () => {
+        const a = astroData();
+        a.birthDate = ''; a.birthTime = '';
+        saveState(); renderAstro(); showToast('ลบข้อมูลวันเกิดแล้ว');
+      });
+      document.getElementById('astro-skill-tree').addEventListener('click', e => {
+        const button = e.target.closest('[data-astro-skill]');
+        if (!button) return;
+        const a = astroData();
+        const skill = ASTRO_SKILLS.find(item => item.id === button.dataset.astroSkill);
+        if (!skill) return;
+        const level = a.skillLevels[skill.id] || 0;
+        const prerequisitesMet = skill.requires.every(req => (a.skillLevels[req.id] || 0) >= req.level);
+        if (!prerequisitesMet || level >= skill.maxLevel || astroPoints() < skill.costPerLevel) return;
+        a.skillLevels[skill.id] = level + 1;
+        a.unlockedSkills = ASTRO_SKILLS.filter(item => a.skillLevels[item.id] > 0).map(item => item.id);
+        a.mastery += skill.costPerLevel;
+        saveState(); renderAstro();
+        showToast(level === 0 ? 'เรียนรู้สกิล ' + skill.name + ' แล้ว' : 'อัปเกรด ' + skill.name + ' เป็น Lv.' + (level + 1) + ' แล้ว');
+      });
+      renderAstro();
+    }
+        astroData();window.addEventListener('load',bindAstro);
 
     window.addEventListener('load', () => {
       renderAll();
