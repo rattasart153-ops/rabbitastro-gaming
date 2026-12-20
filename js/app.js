@@ -549,34 +549,48 @@
             requireTruths: 3,
             effects: { addTruth: 'truth_temple', addTruth2: 'truth_inner_sky', spirit: 20, starlight: 3, awareness: 2 },
             log: 'ไอเทมทั้งหมดส่องแสงประสานกัน จารึกโบราณสว่างวาบเป็นคำตอบสุดสมบูรณ์!',
-            next: 'finale_resolve'
+            next: 'ch5_echo_entry'
           },
           {
             label: 'ตอบด้วยสาย "เมตตา" : โหรกระต่ายคือคนที่จุดไฟความหวังในใจผู้คน',
             effects: { empathy: 2, courage: -1, spirit: 10, starlight: -1, awareness: 1, addTruth: 'truth_inner_sky' },
             log: 'แสงสีเขียวมรกตสุดละมุนแผ่กระจายไปทั่วทั้งวิหาร',
-            next: 'finale_resolve'
+            next: 'ch5_echo_entry'
           },
           {
             label: 'ตอบด้วยสาย "ปัญญาโหร" : โหรกระต่ายคือคนที่อ่านจังหวะจักรวาลเพื่อเปิดทางเลือก',
             effects: { wisdom: 2, empathy: -1, spirit: -4, starlight: 2, awareness: 1, addTruth: 'truth_inner_sky' },
             log: 'แผนภาพกลุ่มดาวสุดอลังการลอยขึ้นมากลางวิหาร',
-            next: 'finale_resolve'
+            next: 'ch5_echo_entry'
           },
           {
             label: 'ตอบด้วยสาย "ความกล้า" : โหรกระต่ายคือคนที่กล้ากระโดดนำทางแม้ในคืนมืดสนิท',
             effects: { courage: 2, wisdom: -1, spirit: -6, starlight: 2, awareness: 1, addTruth: 'truth_inner_sky' },
             log: 'แสงสีทองอร่ามสว่างวาบเหมือนเช้าวันใหม่',
-            next: 'finale_resolve'
+            next: 'ch5_echo_entry'
           },
           {
             label: 'ตอบด้วยสาย "สมดุล" : โหรกระต่ายคือคนที่รับฟังใจตัวเองและโลกไปพร้อมกัน',
             effects: { wisdom: 1, empathy: 1, courage: 1, spirit: 8, starlight: 2, awareness: 2, addTruth: 'truth_inner_sky' },
             log: 'แสงสีเงินและสีทองผสานกันอย่างลงตัวกลางวิหารดาราจักร',
-            next: 'finale_resolve'
+            next: 'ch5_echo_entry'
           }
         ]
       }
+,
+      ch5_echo_entry:{chapter:'บทที่ 5 • หุบเขาเสียงสะท้อน',badge:'บทที่ 5',title:'เสียงที่ซ่อนอยู่ใต้หุบเขา',location:'หุบเขาเสียงสะท้อน',mood:'"บางครั้งเสียงที่ดังที่สุด อาจเป็นเสียงที่เราไม่เคยยอมฟัง..."',hint:'ทางเลือกบางทางต้องอาศัยทั้งทักษะโหรและคุณสมบัติภายในที่สั่งสมมา',paragraphs:['หลังจากพบปู่โหรา มูน่าได้รับแผนที่อีกฉบับหนึ่ง แผนที่นั้นไม่ได้ชี้ไปยังสถานที่ แต่ชี้กลับเข้าไปในหุบเขาที่สะท้อนเสียงจากความทรงจำของผู้เดินทาง','กลางหุบเขามีประตูหินสามบาน บานหนึ่งส่องแสงจากดวงดาว บานหนึ่งอบอุ่นเหมือนแสงตะเกียง และอีกบานมีเงาของมูน่ายืนรออยู่','เสียงปู่โหราดังขึ้นเบาๆ: "คราวนี้หลานไม่ได้เลือกแค่เส้นทาง แต่กำลังเลือกว่าจะใช้ความรู้ที่มีเพื่อรับผิดชอบต่อสิ่งที่พบอย่างไร"'],choices:[
+{label:'ใช้ Seer อ่านรูปแบบของเสียงสะท้อน แล้วแยกความจริงออกจากความทรงจำ',requires:{skills:['seer'],stats:{wisdom:8}},exp:30,check:{stat:'wisdom',target:9,successMsg:'มูน่าแยกเสียงจริงออกจากเสียงที่เกิดจากความกลัวได้',failMsg:'เสียงหลายชั้นยังปะปนกัน มูน่าต้องใช้เวลาทบทวนอีกนิด'},effects:{wisdom:2,starlight:2,awareness:1,spirit:-3},log:'แผนที่ดาวปรากฏเป็นเส้นทางชัดเจนบนผนังหุบเขา',next:'ch5_echo_choice'},
+{label:'ใช้เมตตาอยู่ข้างผู้พิทักษ์ที่กำลังหวาดกลัว โดยไม่รีบตัดสินเขา',requires:{stats:{empathy:8}},exp:25,effects:{empathy:2,spirit:12,courage:-1,awareness:2},log:'ผู้พิทักษ์ค่อยๆ วางอาวุธลง เพราะมีใครสักคนยอมฟังเขาจริงๆ',next:'ch5_echo_choice'},
+{label:'ใช้ Elementalist ควบคุมพลังธาตุเพื่อเปิดประตูที่ถูกผนึก',requires:{skills:['elementalist'],stats:{courage:8}},exp:35,check:{stat:'courage',target:9,successMsg:'พลังธาตุประสานกันจนประตูเปิดออก',failMsg:'พลังธาตุยังไม่นิ่ง แต่รอยผนึกเริ่มแตกร้าว'},effects:{courage:2,starlight:2,spirit:-5,awareness:1},next:'ch5_echo_choice'},
+{label:'ใช้ Stargazer อ่านจังหวะของแสงดาวก่อนก้าวผ่านประตู',requires:{skills:['stargazer'],stats:{wisdom:9}},exp:40,effects:{wisdom:2,starlight:3,awareness:2,spirit:-2},log:'มูน่ารอจนแสงดาวเรียงตัวพอดี ก่อนก้าวผ่านประตูโดยไม่ทำลายสมดุล',next:'ch5_echo_choice'},
+{label:'เผชิญเงาของตัวเองโดยไม่หลบสายตา',requires:{skills:['shadowWalker'],stats:{courage:9,empathy:7}},exp:50,effects:{courage:2,empathy:1,wisdom:1,awareness:2,spirit:5},log:'เงาของมูน่าค่อยๆ กลายเป็นแสง ไม่ใช่ศัตรู แต่เป็นส่วนหนึ่งที่รอการยอมรับ',next:'ch5_echo_choice'}]},
+ch5_echo_choice:{chapter:'บทที่ 5 • หุบเขาเสียงสะท้อน',badge:'บทที่ 5',title:'คำตอบที่ต้องรับผิดชอบ',location:'แท่นศิลากลางหุบเขา',mood:'"การเข้าใจตัวเองไม่ใช่จุดจบ แต่มันคือจุดเริ่มต้นของความรับผิดชอบ"',hint:'เลือกวิธีส่งต่อสิ่งที่เรียนรู้ โดยใช้คุณสมบัติและทักษะที่พัฒนามา',paragraphs:['เมื่อประตูเปิดออก มูน่าพบผลึกดาราที่เก็บเสียงของผู้คนเอาไว้ ทุกเสียงมีทั้งความหวัง ความกลัว และความจริงที่ไม่สมบูรณ์','ผู้พิทักษ์ถามว่า "ถ้าเจ้ามีพลังมากพอจะเปลี่ยนเสียงเหล่านี้ได้ เจ้าจะทำอย่างไร?"','มูน่ารู้ว่าการเป็นโหรกระต่ายไม่ใช่การเลือกแทนทุกคน แต่คือการช่วยให้แต่ละคนมองเห็นผลของทางเลือกตัวเอง'],choices:[
+{label:'ใช้ปัญญาโหรจัดระเบียบข้อมูล แล้วคืนความจริงให้เจ้าของเสียง',requires:{stats:{wisdom:10},skills:['seer']},exp:35,effects:{wisdom:2,awareness:2,starlight:2},log:'เสียงแต่ละเสียงกลับไปหาผู้เป็นเจ้าของ โดยไม่ถูกบิดเบือน',next:'finale_resolve'},
+{label:'ใช้เมตตาประคองทุกเสียง โดยไม่ลบความเจ็บปวดของใครทิ้ง',requires:{stats:{empathy:10}},exp:30,effects:{empathy:2,spirit:15,awareness:2},log:'ผลึกดาราเปล่งแสงอ่อนโยน ทุกคนได้รับพื้นที่ให้รู้สึกในแบบของตัวเอง',next:'finale_resolve'},
+{label:'ใช้ความกล้าประกาศความจริง แม้รู้ว่าจะมีคนไม่พอใจ',requires:{stats:{courage:10},skills:['elementalist']},exp:40,effects:{courage:2,wisdom:1,spirit:-3,awareness:1},log:'มูน่าพูดความจริงอย่างตรงไปตรงมา พร้อมรับผิดชอบต่อผลที่ตามมา',next:'finale_resolve'},
+{label:'ผสานการอ่านจังหวะดาวกับการยอมรับเงาของตัวเอง',requires:{skills:['stargazer','shadowWalker'],stats:{wisdom:9,courage:9}},exp:50,effects:{wisdom:1,courage:1,empathy:1,awareness:3,spirit:8,starlight:2},log:'มูน่ามองเห็นทั้งแสงและเงาเป็นส่วนหนึ่งของชีวิต และเลือกใช้พลังอย่างสมดุล',next:'finale_resolve'},
+{label:'ยอมรับว่าตนยังไม่รู้ทุกอย่าง แล้วชวนทุกคนหาคำตอบร่วมกัน',requires:{stats:{wisdom:7,empathy:7,courage:7}},exp:25,effects:{wisdom:1,empathy:1,courage:1,spirit:10,awareness:2},log:'ผู้คนเริ่มร่วมกันหาคำตอบ แทนการรอให้ใครคนหนึ่งตัดสินชะตา',next:'finale_resolve'}]},
+daily_rest:{chapter:'พักระหว่างวัน • เส้นทางยังดำเนินต่อ',badge:'พักประจำวัน',title:'คืนนี้พักก่อน แล้วพรุ่งนี้ค่อยเดินทางต่อ',location:'ค่ายพักใต้แสงดาว',mood:'"การพักไม่ใช่การถอยหลัง แต่เป็นส่วนหนึ่งของการเดินทาง"',hint:'บทถัดไปจะเปิดอีกครั้งเมื่อถึงวันใหม่',paragraphs:['มูน่ากางเต็นท์เล็กๆ ใต้ท้องฟ้าและทบทวนสิ่งที่ได้เรียนรู้ วันนี้เดินทางผ่านเนื้อเรื่องหลักครบ 2 บทแล้ว','กลับมาในวันถัดไปเพื่อเดินทางต่อ ความคืบหน้า EXP และ Skill Tree จะยังคงอยู่ในเซฟเกม'],choices:[]}
     };
 
     const RANDOM_ENCOUNTERS = {
@@ -7342,6 +7356,14 @@
       } catch (_) {}
     }
 
+
+function localDateKey(date=new Date()){const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),d=String(date.getDate()).padStart(2,'0');return y+'-'+m+'-'+d;}
+function dateKeyOffset(key,offset){const d=new Date(key+'T12:00:00');d.setDate(d.getDate()+offset);return localDateKey(d);}
+function sceneChapterNumber(sceneId){const scene=SCENES[sceneId];if(!scene)return 0;const m=String(scene.chapter||'').match(/บทที่\\s*(\\d+)/);return m?Number(m[1]):0;}
+function addCharacterExp(amount,reason){const gain=Math.max(0,Math.floor(Number(amount)||0));if(!gain)return;state.characterExp=(state.characterExp||0)+gain;let leveled=false;while(state.characterExp>=100+((state.characterLevel||1)-1)*50){state.characterExp-=100+((state.characterLevel||1)-1)*50;state.characterLevel=(state.characterLevel||1)+1;leveled=true;if(state.characterLevel%2===0){const a=astroData();a.bonusPoints=(a.bonusPoints||0)+1;state.logs.push({type:'system',text:'เลื่อนระดับตัวละคร! ได้รับ Skill Point พิเศษ 1 แต้ม'});}}state.logs.push({type:'system',text:'ได้รับ EXP +'+gain+(reason?' • '+reason:'')});showToast('ได้รับ EXP +'+gain+(leveled?' • เลื่อนระดับตัวละครเป็น Lv.'+state.characterLevel:''));}
+function refreshDailyProgress(){const today=localDateKey();if(state.dailyQuotaDate!==today){state.dailyQuotaDate=today;state.chaptersPlayedToday=0;if(state.sceneId==='daily_rest'&&state.dailyLockedNextScene){state.sceneId=state.dailyLockedNextScene;state.dailyLockedNextScene=null;}const n=sceneChapterNumber(state.sceneId);if(n){state.chaptersPlayedToday=1;state.dailyCurrentChapter=n;}else state.dailyCurrentChapter=0;}if(state.lastPlayedDate!==today){const prior=Boolean(state.lastPlayedDate);state.loginStreak=state.lastPlayedDate===dateKeyOffset(today,-1)?(state.loginStreak||0)+1:1;state.lastPlayedDate=today;if(prior&&state.loginStreak>1){addCharacterExp(40+Math.min(5,state.loginStreak-2)*10,'โบนัสเข้าเล่นต่อเนื่อง '+state.loginStreak+' วัน');if(state.loginStreak%3===0){const a=astroData();a.bonusPoints=(a.bonusPoints||0)+1;showToast('Streak '+state.loginStreak+' วัน! ได้รับ Skill Point พิเศษ +1');}}saveState();}}
+function advanceToMainScene(nextId){const n=sceneChapterNumber(nextId);if(n&&n>(state.dailyCurrentChapter||0)){if((state.chaptersPlayedToday||0)>=2){state.dailyLockedNextScene=nextId;state.sceneId='daily_rest';showToast('วันนี้เล่นครบ 2 บทแล้ว • บทถัดไปเปิดพรุ่งนี้');return;}state.chaptersPlayedToday=(state.chaptersPlayedToday||0)+1;state.dailyCurrentChapter=n;}state.sceneId=nextId;}
+
     function createInitialState() {
       return {
         sceneId: 'prologue_1',
@@ -7363,6 +7385,9 @@
         pendingNextScene: null,
         stepsTraveled: 0,
         selfAwareness: 1,
+        characterExp: 0, characterLevel: 1,
+        dailyQuotaDate: localDateKey(), chaptersPlayedToday: 1, dailyCurrentChapter: 1,
+        dailyLockedNextScene: null, lastPlayedDate: null, loginStreak: 0,
         unlockedMilestones: [],
         usedAstrolabeCount: 0,
         usedItemsCount: 0,
@@ -7403,6 +7428,14 @@
         if (!Array.isArray(parsed.unlockedMilestones)) parsed.unlockedMilestones = [];
         if (typeof parsed.usedAstrolabeCount !== 'number') parsed.usedAstrolabeCount = 0;
         if (typeof parsed.usedItemsCount !== 'number') parsed.usedItemsCount = 0;
+        if (typeof parsed.characterExp !== 'number') parsed.characterExp = 0;
+        if (typeof parsed.characterLevel !== 'number') parsed.characterLevel = 1;
+        if (typeof parsed.chaptersPlayedToday !== 'number') parsed.chaptersPlayedToday = 1;
+        if (typeof parsed.dailyCurrentChapter !== 'number') parsed.dailyCurrentChapter = 1;
+        if (parsed.dailyLockedNextScene === undefined) parsed.dailyLockedNextScene = null;
+        if (typeof parsed.loginStreak !== 'number') parsed.loginStreak = 0;
+        if (parsed.dailyQuotaDate === undefined) parsed.dailyQuotaDate = null;
+        if (parsed.lastPlayedDate === undefined) parsed.lastPlayedDate = null;
         parsed.unlockedEndings = loadUnlockedEndings();
         return parsed;
       } catch (_) {
@@ -7926,7 +7959,9 @@
       }
     }
 
+function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},missing=[];Object.entries(req.stats||{}).forEach(([key,min])=>{const current=Number(state[key]||0),labels={wisdom:'ปัญญาโหร',empathy:'เมตตา',courage:'ความกล้า'};if(current<min)missing.push((labels[key]||key)+' '+min+' (ปัจจุบัน '+current+')');});const unlocked=astroData().unlockedSkills||[];(req.skills||[]).forEach(id=>{if(!unlocked.includes(id)){const skill=ASTRO_SKILLS.find(x=>x.id===id);missing.push('ปลดล็อก Skill Tree: '+(skill?skill.name:id));}});return{unlocked:missing.length===0,missing};}
     function renderAll() {
+      refreshDailyProgress();
       renderTimeTheme();
       const lv = deviceProfile.moonaLevel || 1;
       const plays = deviceProfile.playCount || 1;
@@ -8086,10 +8121,11 @@
         `;
         logEl.scrollTop = logEl.scrollHeight;
 
-        choicesEl.innerHTML = scene.choices.map((ch, idx) => {
+        choicesEl.innerHTML = state.sceneId === 'daily_rest' ? '<div class="rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 text-center text-sm text-amber-100">ครบโควตาเนื้อเรื่องหลัก 2 บทของวันนี้แล้ว<br><span class="text-xs text-indigo-100/70">ความคืบหน้าถูกบันทึกไว้ • กลับมาเล่นต่อได้ในวันถัดไป</span></div>' : scene.choices.map((ch, idx) => {
           const lackStar = ch.costStar && state.starlight < ch.costStar;
           const lackTruths = ch.requireTruths && state.truths.length < ch.requireTruths;
-          const disabled = lackStar || lackTruths;
+          const requirement = choiceRequirementState(ch);
+          const disabled = lackStar || lackTruths || !requirement.unlocked;
 
           return `
             <button
@@ -8105,6 +8141,8 @@
               <div class="flex items-start gap-2.5">
                 <span class="w-5 h-5 rounded-md bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
                 <div class="text-sm font-medium text-white leading-snug">${ch.label}</div>
+                ${ch.exp ? `<div class="text-[10px] text-amber-200/80 mt-1">รางวัล ${ch.exp} EXP</div>` : ''}
+                ${!requirement.unlocked ? `<div class="text-[10px] text-rose-200/80 mt-1">ล็อก: ${requirement.missing.join(' • ')}</div>` : ''}
               </div>
               <i data-lucide="chevron-right" class="w-4 h-4 text-amber-300/70 shrink-0 mt-1"></i>
             </button>
@@ -8124,13 +8162,17 @@
 
     // 6. Core Gameplay Logic
     function chooseOption(idx) {
+      refreshDailyProgress();
       if (state.ended) return;
+      if (state.sceneId === 'daily_rest') { showToast('วันนี้ครบ 2 บทแล้ว กลับมาเล่นต่อได้ในวันพรุ่งนี้'); return; }
       const isRandomEnc = Boolean(RANDOM_ENCOUNTERS[state.sceneId]);
       const isWorldEvent = Boolean(RANDOM_WORLD_EVENTS[state.sceneId]);
       const scene = SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId];
       const ch = scene && scene.choices[idx];
       if (!ch) return;
 
+      const requirement = choiceRequirementState(ch);
+      if (!requirement.unlocked) { AudioEngine.warn(); showToast('ทางเลือกนี้ยังล็อกอยู่: ' + requirement.missing.join(' • ')); return; }
       if (ch.costStar && state.starlight < ch.costStar) {
         AudioEngine.warn();
         showToast('พลังดาวไม่พอแฮะ ลองกดใช้ของในกระเป๋าดูก่อนนะ');
@@ -8145,6 +8187,7 @@
       if (ch.costStar) {
         state.starlight = Math.max(0, state.starlight - ch.costStar);
       }
+      if (ch.exp) addCharacterExp(ch.exp, 'การตัดสินใจใน ' + (scene.badge || scene.title));
 
       if (ch.check) {
         const roll = Math.floor(Math.random() * 4) + 1;
@@ -8225,7 +8268,7 @@
       if (isRandomEnc || isWorldEvent) {
         const nextScene = state.pendingNextScene || 'ch1_forest_entry';
         state.pendingNextScene = null;
-        state.sceneId = nextScene;
+        advanceToMainScene(nextScene);
         saveState();
         renderAll();
         return;
@@ -8260,7 +8303,7 @@
               });
               AudioEngine.chime();
             } else {
-              state.sceneId = ch.next;
+              advanceToMainScene(ch.next);
             }
           } else {
             const picked = pickNonRepeatingEvent('encounter', allEncIds, state.seenEncounters);
@@ -8274,11 +8317,11 @@
               });
               AudioEngine.chime();
             } else {
-              state.sceneId = ch.next;
+              advanceToMainScene(ch.next);
             }
           }
         } else {
-          state.sceneId = ch.next;
+          advanceToMainScene(ch.next);
         }
         saveState();
         renderAll();
@@ -8323,7 +8366,9 @@
     function resetGame() {
       AudioEngine.click();
       deviceProfile = incrementDevicePlayCount();
+      const dailyCarry = { dailyQuotaDate: state.dailyQuotaDate, chaptersPlayedToday: state.chaptersPlayedToday, dailyCurrentChapter: state.dailyCurrentChapter, dailyLockedNextScene: state.dailyLockedNextScene, lastPlayedDate: state.lastPlayedDate, loginStreak: state.loginStreak };
       state = createInitialState();
+      Object.assign(state, dailyCarry);
       saveState();
       renderAll();
       showToast(`เริ่มรอบที่ ${deviceProfile.playCount}! ระดับเข้าใจตัวเองอัปเป็น Lv.${deviceProfile.moonaLevel}`);
@@ -8639,16 +8684,16 @@
     // RABBITASTRO NATAL SYSTEM v1: additive feature; legacy game formulas are unchanged.
     const ASTRO_SKILLS=[{id:'seer',name:'Seer',desc:'อ่านสัญญาณและรูปแบบชีวิต',cost:1,requires:[],stat:'wisdom',bonus:1,effect:'โบนัส +1 เมื่อทดสอบปัญญา'},{id:'elementalist',name:'Elementalist',desc:'ประยุกต์พลังธาตุเข้ากับการลงมือทำ',cost:2,requires:['seer'],stat:'courage',bonus:1,effect:'โบนัส +1 เมื่อทดสอบความกล้า'},{id:'stargazer',name:'Stargazer',desc:'อ่านจังหวะและความสัมพันธ์',cost:2,requires:['seer'],stat:'wisdom',bonus:1,effect:'โบนัส +1 เมื่อทดสอบปัญญาในช่วงกลางคืน'},{id:'shadowWalker',name:'Shadow Walker',desc:'เผชิญเงาและแรงขับภายใน',cost:3,requires:['elementalist','stargazer'],stat:'courage',bonus:1,effect:'โบนัส +1 เมื่อทดสอบความกล้า เมื่อ Self-Awareness ถึง Lv.4'}];
     const ZODIAC=[['มังกร',12,22,1,19,'ดิน'],['กุมภ์',1,20,2,18,'ลม'],['มีน',2,19,3,20,'น้ำ'],['เมษ',3,21,4,19,'ไฟ'],['พฤษภ',4,20,5,20,'ดิน'],['เมถุน',5,21,6,20,'ลม'],['กรกฎ',6,21,7,22,'น้ำ'],['สิงห์',7,23,8,22,'ไฟ'],['กันย์',8,23,9,22,'ดิน'],['ตุลย์',9,23,10,22,'ลม'],['พิจิก',10,23,11,21,'น้ำ'],['ธนู',11,22,12,21,'ไฟ']];
-    function astroData(){if(!state.astrology||typeof state.astrology!=='object')state.astrology={schemaVersion:2,birthDate:'',birthTime:'',unlockedSkills:[],mastery:0};const a=state.astrology;if(!Array.isArray(a.unlockedSkills))a.unlockedSkills=[];if(typeof a.mastery!=='number')a.mastery=0;a.schemaVersion=2;return a;}
+    function astroData(){if(!state.astrology||typeof state.astrology!=='object')state.astrology={schemaVersion:3,birthDate:'',birthTime:'',unlockedSkills:[],mastery:0,bonusPoints:0};const a=state.astrology;if(!Array.isArray(a.unlockedSkills))a.unlockedSkills=[];if(typeof a.mastery!=='number')a.mastery=0;if(typeof a.bonusPoints!=='number')a.bonusPoints=0;a.schemaVersion=3;return a;}
     function zodiacFor(v){if(!v)return null;const d=new Date(v+'T12:00:00');if(isNaN(d))return null;const m=d.getMonth()+1,day=d.getDate();return ZODIAC.find(z=>{const after=m>z[1]||(m===z[1]&&day>=z[2]),before=m<z[3]||(m===z[3]&&day<=z[4]);return z[1]>z[3]?after||before:after&&before;})||null;}
     function rabbitBirthDigit(v){let n=v.replace(/\D/g,'').split('').reduce((a,b)=>a+Number(b),0);while(n>9)n=String(n).split('').reduce((a,b)=>a+Number(b),0);return n||9;}
-    function astroPoints(){return Math.max(0,Math.floor((state.stepsTraveled||0)/4)+Math.floor(((state.selfAwareness||1)-1)/2));}
+    function astroPoints(){const earned=Math.floor((state.stepsTraveled||0)/4)+Math.floor(((state.selfAwareness||1)-1)/2)+(astroData().bonusPoints||0);const spent=ASTRO_SKILLS.reduce((n,skill)=>n+(astroData().unlockedSkills.includes(skill.id)?skill.cost:0),0);return Math.max(0,earned-spent);}
     function astroCheckBonus(stat){const a=astroData();return ASTRO_SKILLS.reduce((sum,skill)=>{if(!a.unlockedSkills.includes(skill.id))return sum;if(skill.id==='stargazer')return sum+(stat==='wisdom'&&TIME_PHASES[state.timePhase]?.isNight?skill.bonus:0);if(skill.id==='shadowWalker')return sum+(stat==='courage'&&(state.selfAwareness||1)>=4?skill.bonus:0);return sum+(skill.stat===stat?skill.bonus:0);},0);}
     function renderAstro(){const a=astroData(),date=document.getElementById('natal-date'),time=document.getElementById('natal-time');if(!date||!time)return;if(document.activeElement!==date)date.value=a.birthDate||'';if(document.activeElement!==time)time.value=a.birthTime||'';const z=zodiacFor(a.birthDate),status=document.getElementById('natal-status'),out=document.getElementById('natal-results');status.textContent=a.birthDate?'บันทึกข้อมูลแล้ว':'ยังไม่กรอกข้อมูล • เริ่มเกมได้ตามปกติ';out.innerHTML=a.birthDate?'<div class="rounded-xl bg-slate-950/50 p-3 border border-amber-300/20"><b class="text-amber-200">โหรกระต่าย</b><p class="mt-1">เลขวันเกิดเสริม '+rabbitBirthDigit(a.birthDate)+' • ใช้เป็นข้อมูลประกอบใหม่ ไม่แทนสูตรเดิม</p></div><div class="rounded-xl bg-slate-950/50 p-3 border border-cyan-300/20"><b class="text-cyan-200">Western Astrology</b><p class="mt-1">ราศีอาทิตย์ '+(z?z[0]:'—')+' • ธาตุ'+(z?z[5]:'—')+'</p><p class="text-[10px] mt-1 text-indigo-200/60">'+(a.birthTime?'มีเวลาเกิด แต่ไม่มีสถานที่ จึงไม่คำนวณลัคนา/เรือน':'ไม่มีเวลาเกิด: แสดงเฉพาะราศีอาทิตย์')+'</p></div>':'<p class="text-indigo-200/70">เพิ่มวันเกิดภายหลังได้ ไม่กระทบการเริ่มเกม</p>';
     const pts=astroPoints();document.getElementById('astro-skill-tree').innerHTML=ASTRO_SKILLS.map((s,i)=>{const on=a.unlockedSkills.includes(s.id),prereqs=s.requires.every(id=>a.unlockedSkills.includes(id)),can=pts>=s.cost&&prereqs&&!on,lockedBy=s.requires.filter(id=>!a.unlockedSkills.includes(id)).map(id=>ASTRO_SKILLS.find(x=>x.id===id).name);return '<div class="relative rounded-xl border '+(on?'border-emerald-300/40 bg-emerald-400/10':'border-indigo-300/20 bg-slate-950/55')+' p-3"><div class="flex items-start gap-3"><span class="grid place-items-center w-8 h-8 rounded-lg '+(on?'bg-emerald-300/20 text-emerald-200':'bg-indigo-300/10 text-indigo-200')+' text-xs font-bold shrink-0">'+(i+1)+'</span><div class="min-w-0 flex-1"><div class="flex flex-wrap items-center gap-2"><b class="text-xs text-indigo-50">'+s.name+'</b><span class="text-[9px] rounded-full px-2 py-0.5 '+(on?'bg-emerald-300/15 text-emerald-200':'bg-indigo-300/10 text-indigo-200/70')+'">'+(on?'ปลดล็อกแล้ว':prereqs?'พร้อมปลดล็อก':'รอทักษะก่อนหน้า')+'</span></div><p class="text-[10px] text-indigo-200/70 mt-1">'+s.desc+'</p><p class="text-[10px] text-cyan-100/80 mt-1">'+s.effect+'</p>'+(lockedBy.length?'<p class="text-[9px] text-amber-200/70 mt-1">ต้องปลดล็อก: '+lockedBy.join(' + ')+'</p>':'')+'<div class="flex items-center justify-between gap-2 mt-2"><small class="text-[9px] text-indigo-200/60">ใช้ '+s.cost+' แต้มสกิล</small><button type="button" data-astro-skill="'+s.id+'" '+(!can?'disabled':'')+' class="px-3 py-1.5 rounded-lg text-[10px] font-bold '+(can?'bg-amber-300 text-slate-950':'bg-slate-800 text-slate-500')+'">'+(on?'เรียนรู้แล้ว':can?'ปลดล็อก':'ยังปลดไม่ได้')+'</button></div></div></div></div>';}).join('');
-    document.getElementById('astro-mastery').textContent='Astrology Mastery '+pts+' แต้ม • Self-Awareness Lv.'+(state.selfAwareness||1)+' • Character progression คงแยกจากกัน';
+    document.getElementById('astro-mastery').textContent='Character Lv.'+(state.characterLevel||1)+' • EXP '+(state.characterExp||0)+' • Streak '+(state.loginStreak||0)+' วัน • Skill Point '+pts+' • Self-Awareness Lv.'+(state.selfAwareness||1);
     const cycle=['เริ่มต้น','เติบโต','เปลี่ยนผ่าน','ทบทวน'][Math.floor((new Date().getDate()-1)/8)%4];document.getElementById('astro-codex').innerHTML='<p><b class="text-purple-200">Celestial Cycle:</b> '+cycle+' (ธีมสะท้อนจังหวะ ไม่ใช่ตำแหน่งดาวเรียลไทม์)</p><p class="mt-2"><b class="text-purple-200">Elemental Affinity:</b> '+(z?'ธาตุ'+z[5]+' จากราศีอาทิตย์':'รอข้อมูลวันเกิด')+'</p><p class="mt-2"><b class="text-purple-200">Shadow Destiny:</b> '+(z?'สำรวจด้านเกินพอดีและด้านที่ยังไม่กล้าใช้ของธาตุ'+z[5]+' โดยไม่ตีตราว่าเป็นชะตาตายตัว':'กรอกวันเกิดเพื่อเปิดบทอ่านเงาเชิงสัญลักษณ์')+'</p><p class="mt-2 text-[10px] text-indigo-200/60">การอ่านนี้เป็นเครื่องมือสำรวจตัวเอง ไม่ใช่ข้อสรุปตายตัว</p>';}
-    function bindAstro(){const form=document.getElementById('natal-form');if(!form)return;form.addEventListener('submit',e=>{e.preventDefault();const a=astroData();a.birthDate=document.getElementById('natal-date').value;a.birthTime=document.getElementById('natal-time').value;saveState();renderAstro();showToast('บันทึกดวงกำเนิดแล้ว');});document.getElementById('natal-clear').addEventListener('click',()=>{const a=astroData();a.birthDate='';a.birthTime='';saveState();renderAstro();showToast('ลบข้อมูลวันเกิดแล้ว');});document.getElementById('astro-skill-tree').addEventListener('click',e=>{const b=e.target.closest('[data-astro-skill]');if(!b)return;const a=astroData(),s=ASTRO_SKILLS.find(x=>x.id===b.dataset.astroSkill);if(!s||a.unlockedSkills.includes(s.id)||astroPoints()<s.cost)return;a.unlockedSkills.push(s.id);a.mastery+=s.cost;saveState();renderAstro();showToast('ปลดล็อก '+s.name+' แล้ว');});renderAstro();}
+    function bindAstro(){const form=document.getElementById('natal-form');if(!form)return;form.addEventListener('submit',e=>{e.preventDefault();const a=astroData();a.birthDate=document.getElementById('natal-date').value;a.birthTime=document.getElementById('natal-time').value;saveState();renderAstro();showToast('บันทึกดวงกำเนิดแล้ว');});document.getElementById('natal-clear').addEventListener('click',()=>{const a=astroData();a.birthDate='';a.birthTime='';saveState();renderAstro();showToast('ลบข้อมูลวันเกิดแล้ว');});document.getElementById('astro-skill-tree').addEventListener('click',e=>{const b=e.target.closest('[data-astro-skill]');if(!b)return;const a=astroData(),s=ASTRO_SKILLS.find(x=>x.id===b.dataset.astroSkill);if(!s||a.unlockedSkills.includes(s.id)||astroPoints()<s.cost||!s.requires.every(id=>a.unlockedSkills.includes(id)))return;a.unlockedSkills.push(s.id);a.mastery+=s.cost;saveState();renderAstro();showToast('ปลดล็อก '+s.name+' แล้ว');});renderAstro();}
     astroData();window.addEventListener('load',bindAstro);
 
     window.addEventListener('load', () => {
