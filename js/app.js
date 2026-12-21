@@ -755,7 +755,7 @@ ch5_echo_choice:{chapter:'บทที่ 5 • หุบเขาเสีย�
         mood:'"หลานพบผู้คนมากมายแล้ว วันนี้ลองบอกปู่สิว่าได้เรียนรู้อะไร"',
         hint:'เลือกคำตอบที่สะท้อนสิ่งที่มูน่าเรียนรู้จากรอบนี้',
         paragraphs:[
-          'เมื่อมูน่าพบตัวละครครบทั้งคลังและผ่านเหตุการณ์ครบทุกแบบ แสงจากเข็มทิศดาราก็พากลับมายังหอดูดาว ปู่โหรายืนรออยู่ตรงระเบียง',
+          'เมื่อมูน่าพบตัวละครครบทั้ง 150 ตัวและเหตุการณ์ครบทั้ง 150 แบบ แสงจากเข็มทิศดาราก็พากลับมายังหอดูดาว ปู่โหรายืนรออยู่ตรงระเบียง',
           'ปู่โหราถามว่า: **"มูน่า... หลังจากได้พบผู้คนและเผชิญเหตุการณ์มามากมาย หลานคิดว่า ความหมายที่แท้จริงของโหรกระต่ายคืออะไร?"**',
           'นี่ไม่ใช่การสอบเพื่อหาคำตอบที่ปู่ต้องการ แต่เป็นโอกาสให้มูน่าทบทวนว่าจะใช้ความรู้ ความเมตตา และความกล้าอย่างไรต่อจากนี้'
         ],
@@ -769,6 +769,30 @@ ch5_echo_choice:{chapter:'บทที่ 5 • หุบเขาเสีย�
       },
 daily_rest:{chapter:'พักระหว่างวัน • เส้นทางยังดำเนินต่อ',badge:'พักประจำวัน',title:'คืนนี้พักก่อน แล้วพรุ่งนี้ค่อยเดินทางต่อ',location:'ค่ายพักใต้แสงดาว',mood:'"การพักไม่ใช่การถอยหลัง แต่เป็นส่วนหนึ่งของการเดินทาง"',hint:'บทถัดไปจะเปิดอีกครั้งเมื่อถึงวันใหม่',paragraphs:['มูน่ากางเต็นท์เล็กๆ ใต้ท้องฟ้าและทบทวนสิ่งที่ได้เรียนรู้ วันนี้เดินทางผ่านเนื้อเรื่องหลักครบ 2 บทแล้ว','กลับมาในวันถัดไปเพื่อเดินทางต่อ ความคืบหน้า EXP และ Skill Tree จะยังคงอยู่ในเซฟเกม'],choices:[]}
     };
+
+
+    Object.assign(SCENES, {
+      ch6_threshold: {
+        chapter: 'บทที่ 6 • ประตูแห่งการเติบโต',
+        badge: 'บทที่ 6',
+        title: 'สิ่งที่รู้ยังไม่เท่ากับสิ่งที่เลือก',
+        location: 'ลานประตูดารา',
+        mood: '"หลานเดินทางมาถึงจุดที่ความเข้าใจต้องกลายเป็นการกระทำแล้วนะ"',
+        hint: 'บทนี้เป็นจุดเปลี่ยนก่อนออกเดินทางค้นพบผู้คนและเหตุการณ์ทั้งหมด',
+        paragraphs: [
+          'หลังผ่านหุบเขาเสียงสะท้อน มูน่าพบประตูดาราที่ไม่ยอมเปิดด้วยพลังหรือคำทำนายใดๆ',
+          'บนประตูมีข้อความของปู่โหรา: "ความรู้จะมีความหมายก็ต่อเมื่อหลานเลือกใช้มันอย่างรับผิดชอบ"',
+          'ก่อนก้าวต่อไป มูน่าต้องเลือกว่าจะยึดถือบทเรียนใดเป็นเข็มทิศในการเดินทางครั้งถัดไป'
+        ],
+        choices: [
+          { label: 'ใช้ปัญญาเพื่อแยกข้อเท็จจริงออกจากความกลัว', effects: { wisdom: 2, starlight: 2, awareness: 2 }, log: 'มูน่าเลือกให้ความจริงนำทาง โดยไม่ปล่อยให้ความกลัวตัดสินแทน', next: 'journey_loop_start' },
+          { label: 'ใช้เมตตารับฟังโดยไม่รับภาระชีวิตของทุกคนมาเป็นของตน', effects: { empathy: 2, spirit: 12, awareness: 2 }, log: 'มูน่าเข้าใจว่าการอยู่ข้างใครสักคนไม่จำเป็นต้องแบกทุกอย่างแทนเขา', next: 'journey_loop_start' },
+          { label: 'ใช้ความกล้าลงมือ แม้ยังไม่เห็นคำตอบทั้งหมด', effects: { courage: 2, starlight: 1, awareness: 1 }, log: 'มูน่าก้าวต่อไปโดยยอมรับว่าความไม่แน่นอนเป็นส่วนหนึ่งของการเติบโต', next: 'journey_loop_start' },
+          { label: 'ใช้ทักษะทั้งสี่สายอย่างสมดุล', effects: { wisdom: 1, empathy: 1, courage: 1, spirit: 6, awareness: 2 }, log: 'มูน่าไม่เลือกให้แสงด้านใดด้านหนึ่งกลบอีกด้าน', next: 'journey_loop_start' },
+          { label: 'ยอมรับว่าตนยังเรียนรู้ได้อีก และเปิดใจต่อสิ่งที่กำลังจะพบ', effects: { wisdom: 1, empathy: 1, courage: 1, spirit: 10, awareness: 3 }, log: 'ประตูดาราเปิดออกเมื่อมูน่ายอมรับว่าการเรียนรู้ไม่มีวันสิ้นสุด', next: 'journey_loop_start' }
+        ]
+      }
+    });
 
     const RANDOM_ENCOUNTERS = {
       enc_fox_artist: {
@@ -4741,6 +4765,42 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
 
 
     const GENERATED_CHARACTER_CATALOG = [["กระรอกนักสะสม","กระรอก","เก็บของทุกชิ้นไว้เพราะกลัวว่าวันหนึ่งจะไม่มีอะไรเหลือ","โรงเก็บเมล็ดสน","ความมั่นคงกับการยอมปล่อย"],["แมวเฝ้าประภาคาร","แมว","คอยส่องทางให้ทุกคนจนลืมถามว่าตัวเองเหนื่อยหรือยัง","ประภาคารริมทะเลหมอก","การดูแลตัวเองระหว่างดูแลผู้อื่น"],["เต่าผู้เดินทางช้า","เต่า","รู้สึกว่าตัวเองตามคนอื่นไม่ทัน","ทางลาดหินสีเงิน","จังหวะชีวิตที่ไม่จำเป็นต้องเหมือนใคร"],["แพนด้าผู้กลัวความผิดพลาด","แพนด้า","ไม่กล้าลงมือเพราะอยากให้ทุกอย่างสมบูรณ์แบบ","สวนไผ่เงียบสงบ","ความกล้าที่จะเริ่มทั้งที่ยังไม่พร้อม"],["หมาป่าผู้โดดเดี่ยว","หมาป่า","อยากมีเพื่อนแต่ไม่รู้จะเริ่มเปิดใจอย่างไร","สะพานไม้กลางป่า","ความไว้ใจที่ค่อยๆ สร้างได้"],["นากนักประดิษฐ์","นาก","มีไอเดียมากมายแต่กลัวว่าคนอื่นจะมองว่าเพ้อฝัน","โรงซ่อมริมธาร","การให้พื้นที่กับความคิดสร้างสรรค์"],["แกะผู้แบกความคาดหวัง","แกะ","ใช้ชีวิตตามสิ่งที่ครอบครัวคาดหวังจนไม่แน่ใจว่าตัวเองต้องการอะไร","ทุ่งหญ้าสายลม","การแยกเสียงของตัวเองจากเสียงคนอื่น"],["ม้าลายผู้เปรียบเทียบตัวเอง","ม้าลาย","มองเห็นแต่ข้อดีของคนอื่นและข้อเสียของตัวเอง","ทุ่งหญ้าลายแสง","คุณค่าที่ไม่ต้องแข่งขัน"],["หมีน้อยผู้พักไม่เป็น","หมี","รู้สึกผิดทุกครั้งที่หยุดพัก","กระท่อมใต้ต้นสน","การพักเป็นส่วนหนึ่งของความก้าวหน้า"],["ค้างคาวผู้กลัวความมืด","ค้างคาว","กลัวด้านที่ตัวเองไม่เข้าใจและพยายามหลีกเลี่ยงมัน","ถ้ำคริสตัล","การสำรวจเงาอย่างปลอดภัย"],["นกยูงผู้ซ่อนความไม่มั่นใจ","นกยูง","แสดงความมั่นใจเพื่อปกปิดความกลัวว่าจะไม่เป็นที่ยอมรับ","ลานน้ำพุ","การยอมรับตัวเองโดยไม่ต้องแสดง"],["กบผู้รอจังหวะ","กบ","รอเวลาที่สมบูรณ์แบบจนโอกาสผ่านไป","บึงดอกบัว","การเลือกก้าวเล็กๆ ในเวลาที่มี"],["สุนัขจิ้งจอกผู้ไม่กล้าปฏิเสธ","สุนัขจิ้งจอก","ตอบตกลงทุกอย่างเพราะกลัวคนอื่นไม่พอใจ","ตลาดกลางป่า","ขอบเขตที่ชัดเจนและความสัมพันธ์ที่ดี"],["เม่นนักอ่าน","เม่น","ใช้ความรู้เป็นเกราะกำบังไม่ให้ใครเห็นความรู้สึก","หอสมุดใต้ดิน","ความรู้สึกไม่ใช่สิ่งที่ต้องซ่อน"],["ผีเสื้อผู้กลัวการเปลี่ยนแปลง","ผีเสื้อ","คิดถึงตัวตนเก่าจนไม่กล้าก้าวสู่ช่วงใหม่","สวนดอกไม้เปลี่ยนสี","การเปลี่ยนแปลงไม่ใช่การทรยศตัวเอง"],["กวางผู้สูญเสียทิศทาง","กวาง","มีเป้าหมายมากเกินไปจนไม่รู้จะเริ่มจากตรงไหน","ทางแยกเจ็ดสาย","จัดลำดับสิ่งสำคัญ"],["นกกระเรียนผู้คิดถึงบ้าน","นกกระเรียน","รู้สึกไม่เป็นส่วนหนึ่งของที่ใดเลย","ทุ่งเกลือใต้แสงจันทร์","การสร้างความหมายของคำว่าบ้าน"],["แพะภูเขาผู้ดื้อเงียบ","แพะ","ไม่ยอมขอความช่วยเหลือแม้กำลังลำบาก","หน้าผาดาวเหนือ","ความเข้มแข็งที่ยอมรับการพึ่งพา"],["ปลาวาฬผู้เก็บความเศร้า","ปลาวาฬ","เก็บความรู้สึกไว้เพื่อไม่ให้คนอื่นเป็นห่วง","ทะเลสาบเสียงเพลง","การให้พื้นที่กับความเศร้า"],["กระต่ายนักวิ่ง","กระต่าย","รีบไปข้างหน้าจนไม่เคยรู้ว่าตัวเองต้องการอะไร","ลู่วิ่งดอกไม้","การหยุดเพื่อเช็กทิศทาง"],["อีกาผู้ระแวง","อีกา","คาดการณ์เรื่องร้ายไว้ก่อนจนไม่กล้าเชื่อใจใคร","หอคอยอีกาดำ","แยกสัญชาตญาณออกจากความกลัว"],["ปลาทองผู้หลงลืม","ปลาทอง","ลืมความสำเร็จของตัวเองและคิดว่าตนไม่เคยทำอะไรได้ดี","บ่อกระจก","การจดจำความพยายามของตัวเอง"],["สิงโตผู้กลัวอ่อนแอ","สิงโต","คิดว่าต้องเข้มแข็งตลอดเวลา","ถ้ำราชสีห์","ความเปราะบางไม่ลบความกล้าหาญ"],["หนูผู้ไม่กล้าพูด","หนู","มีความคิดแต่กลัวว่าคนอื่นจะไม่รับฟัง","ห้องประชุมเมล็ดโอ๊ก","การให้เสียงของตัวเองมีพื้นที่"],["นกฮูกผู้ยึดติดอดีต","นกฮูก","ทบทวนความผิดพลาดเดิมซ้ำๆ จนไม่กล้าเริ่มใหม่","ต้นไม้แห่งความทรงจำ","เรียนรู้โดยไม่ลงโทษตัวเอง"],["มังกรน้อยผู้ควบคุมอารมณ์","มังกร","กลัวพลังความโกรธของตัวเองจนกดทุกอย่างไว้","ปล่องภูเขาไฟสงบ","เข้าใจอารมณ์ก่อนเลือกตอบสนอง"],["แมวน้ำผู้ต้องการการยอมรับ","แมวน้ำ","เปลี่ยนตัวเองตามกลุ่มที่อยู่ด้วย","ชายหาดเปลือกหอย","การเป็นตัวเองโดยไม่ต้องขออนุญาต"],["ลิงผู้ทำทุกอย่างให้สนุก","ลิง","ใช้มุกตลกกลบความกังวลที่ไม่อยากให้ใครเห็น","สะพานเถาวัลย์","การจริงจังกับความรู้สึกของตัวเอง"],["กิ้งก่าผู้ปรับตัวเก่ง","กิ้งก่า","ปรับตัวจนไม่รู้ว่าตัวตนแท้จริงเป็นแบบไหน","สวนหินหลากสี","ความยืดหยุ่นที่ไม่ทำให้สูญเสียแก่นตัวเอง"],["นกนางแอ่นผู้กลัวการจากลา","นกนางแอ่น","ไม่กล้าผูกพันเพราะกลัววันหนึ่งต้องบอกลา","สถานีเดินทาง","เห็นคุณค่าของช่วงเวลาที่มี"],["ควายป่าผู้แบกงาน","ควายป่า","รับภาระทุกอย่างจนหมดแรง","ทุ่งนาหมอกเช้า","แบ่งภาระและยอมรับขีดจำกัด"],["ม้าน้ำผู้ไม่มั่นใจ","ม้าน้ำ","รู้สึกว่าตัวเองเล็กเกินไปเมื่อเทียบกับโลก","สวนปะการัง","คุณค่าที่ไม่ขึ้นกับขนาดหรือสถานะ"],["หิ่งห้อยผู้ซ่อนแสง","หิ่งห้อย","ไม่กล้าแสดงความสามารถเพราะกลัวโดดเด่น","ป่าหิ่งห้อย","อนุญาตให้ตัวเองเปล่งประกาย"],["นกเพนกวินผู้กลัวเริ่มต้น","เพนกวิน","ยืนอยู่ริมขอบเพราะกลัวก้าวแรก","ลานน้ำแข็ง","เริ่มจากก้าวเล็กที่ทำได้"],["อูฐผู้สะสมความอดทน","อูฐ","อดทนกับสิ่งที่บั่นทอนใจนานเกินไป","ทะเลทรายแก้ว","แยกความอดทนออกจากการฝืนทน"],["เสือดาวผู้แข่งขัน","เสือดาว","วัดคุณค่าตัวเองจากชัยชนะเหนือคนอื่น","สนามประลองเงา","เป้าหมายที่ไม่ต้องมีผู้แพ้"],["นกกระจอกผู้รู้สึกธรรมดา","นกกระจอก","คิดว่าตัวเองไม่มีอะไรพิเศษ","ลานเมล็ดข้าว","ความธรรมดาก็มีความหมาย"],["วัวผู้กลัวเปลี่ยนงาน","วัว","อยากเปลี่ยนเส้นทางแต่กลัวความไม่แน่นอน","โรงนาเก่า","ประเมินความเสี่ยงอย่างมีสติ"],["ปลาหมึกผู้คิดมาก","ปลาหมึก","คิดหลายทางจนตัดสินใจไม่ได้","อุโมงค์ใต้น้ำ","เลือกสิ่งที่สำคัญที่สุดก่อน"],["นกฟีนิกซ์ผู้เริ่มใหม่","ฟีนิกซ์","กลัวว่าความล้มเหลวจะเกิดซ้ำ","แท่นเถ้าถ่าน","เริ่มใหม่ด้วยบทเรียน ไม่ใช่ความกลัว"],["ลาใจดีผู้ถูกมองข้าม","ลา","ทำสิ่งดีๆ โดยไม่กล้าบอกความต้องการของตัวเอง","หมู่บ้านริมเขา","ความใจดีควรมีขอบเขต"],["แมงกะพรุนผู้ล่องลอย","แมงกะพรุน","ปล่อยให้คนอื่นกำหนดทิศทางชีวิต","อ่าวแสงเรือง","เลือกทิศทางด้วยคุณค่าของตัวเอง"],["เสือขาวผู้กดดันตัวเอง","เสือขาว","ตั้งมาตรฐานสูงจนไม่เคยพอใจกับผลงาน","ลานหิมะ","ยอมรับความคืบหน้าที่เกิดขึ้นจริง"],["นกแก้วผู้กลัวความเงียบ","นกแก้ว","พูดตลอดเวลาเพราะไม่อยากอยู่กับความคิดตัวเอง","สวนเสียงสะท้อน","ความเงียบช่วยให้ได้ยินใจ"],["หอยทากผู้รู้สึกช้า","หอยทาก","ถูกเร่งจากคนรอบข้างจนไม่มั่นใจในจังหวะของตัวเอง","ทางเดินมอส","ความเร็วไม่ใช่มาตรวัดคุณค่า"],["มดผู้ทำงานไม่หยุด","มด","เชื่อว่าต้องมีประโยชน์ตลอดเวลาจึงจะมีคุณค่า","อุโมงค์รากไม้","คุณค่าไม่ได้เกิดจากผลงานอย่างเดียว"]];
+
+    const EXTRA_CHARACTER_ARCHETYPES = [
+      ['นกฮูก','ผู้เฝ้าคำถาม','กลัวว่าการถามมากเกินไปจะทำให้คนอื่นรำคาญ','หอระฆังเงียบ','ความอยากรู้อยากเห็นที่เคารพขอบเขต'],
+      ['กวาง','ผู้ดูแลความคาดหวัง','รับภาระความสำเร็จของครอบครัวไว้ทั้งหมด','ลานหินใต้สน','แยกความฝันของตนออกจากความคาดหวัง'],
+      ['แมว','ผู้ซ่อนความอ่อนแอ','ทำเหมือนไม่ต้องการใครทั้งที่กำลังเหงา','เรือนกระจกสีเงิน','ความเข้มแข็งที่เปิดรับความช่วยเหลือ'],
+      ['สุนัขจิ้งจอก','ผู้เปลี่ยนบทบาท','ปรับตัวตามคนรอบข้างจนจำเสียงตัวเองไม่ได้','ตลาดโคมดาว','รักษาตัวตนท่ามกลางความสัมพันธ์'],
+      ['หมี','ผู้สะสมความสำเร็จ','หยุดพักไม่ได้เพราะกลัวว่าจะถูกทิ้งไว้ข้างหลัง','กระท่อมริมธาร','คุณค่าที่ไม่ต้องพิสูจน์ด้วยผลงาน'],
+      ['นกกระเรียน','ผู้รอคำอนุญาต','ไม่กล้าเริ่มต้นหากไม่มีใครรับรอง','สะพานหมอก','อนุญาตให้ตัวเองเลือก'],
+      ['เม่น','ผู้ตั้งกำแพง','ใช้คำพูดประชดเพื่อป้องกันการถูกทำร้าย','สวนหินจันทรา','ขอบเขตที่ไม่จำเป็นต้องทำร้ายกัน'],
+      ['นาก','ผู้แบกทุกคน','รู้สึกผิดเมื่อเลือกความต้องการของตัวเอง','ท่าเรือแสงดาว','การดูแลตัวเองโดยไม่ทอดทิ้งผู้อื่น'],
+      ['ผีเสื้อ','ผู้กลัวการเปลี่ยนชื่อ','ยึดติดกับภาพเดิมเพราะกลัวคนไม่ยอมรับตัวตนใหม่','สวนฤดูกาล','การเปลี่ยนแปลงที่ยังคงคุณค่าภายใน'],
+      ['เต่า','ผู้เดินตามจังหวะคนอื่น','เร่งตัวเองจนไม่เหลือเวลารับรู้ความต้องการ','ทางเดินมอส','ความเร็วที่เหมาะสมกับชีวิตตัวเอง']
+    ];
+    const EXTRA_CHARACTER_CONTEXTS = [
+      ['เมื่อถูกเปรียบเทียบ','เห็นแต่ข้อด้อยของตัวเองเมื่ออยู่ข้างคนเก่ง','ลานกระจก'],
+      ['เมื่อทำผิดพลาด','คิดว่าความผิดพลาดครั้งเดียวลบความสามารถทั้งหมด','ห้องซ่อมนาฬิกา'],
+      ['เมื่อได้รับคำชม','ไม่เชื่อคำชมและรอวันที่คนอื่นจะเปลี่ยนใจ','ระเบียงดอกไม้'],
+      ['เมื่อมีความขัดแย้ง','เงียบเพื่อหลีกเลี่ยงการสูญเสียความสัมพันธ์','สะพานหิน'],
+      ['เมื่อเริ่มสิ่งใหม่','กลัวว่าจะทำได้ไม่ดีเท่าที่คนอื่นคาดหวัง','ลานฝึกใต้แสงจันทร์'],
+      ['เมื่ออยู่ตามลำพัง','รู้สึกว่าความเงียบแปลว่าตัวเองไม่มีความสำคัญ','ศาลาริมทะเลสาบ'],
+      ['เมื่อถูกปฏิเสธ','ตีความการปฏิเสธว่าไม่มีใครต้องการตัวเอง','ประตูเมืองเก่า'],
+      ['เมื่อได้รับความช่วยเหลือ','กังวลว่าจะกลายเป็นภาระและต้องตอบแทนทันที','โรงน้ำชากลางป่า'],
+      ['เมื่อแผนเปลี่ยนไป','ยึดแผนเดิมเพราะไม่มั่นใจว่าจะรับมือสิ่งไม่คาดคิดได้','ทางแยกเจ็ดสาย'],
+      ['เมื่อประสบความสำเร็จ','รีบตั้งเป้าหมายใหม่จนไม่เคยรับรู้ความภูมิใจ','เนินชมดาว']
+    ];
+    for (let i = 0; i < 100; i++) {
+      const a = EXTRA_CHARACTER_ARCHETYPES[Math.floor(i / 10)];
+      const c = EXTRA_CHARACTER_CONTEXTS[i % 10];
+      GENERATED_CHARACTER_CATALOG.push([
+        a[0] + a[1] + ' ' + c[0],
+        a[0],
+        a[2] + ' ' + c[1],
+        c[2] + ' • ' + a[3],
+        a[4] + ' เมื่อ ' + c[0]
+      ]);
+    }
     const GENERATED_CHARACTER_IDS = GENERATED_CHARACTER_CATALOG.map((_,i)=>'enc_generated_'+String(i+1).padStart(2,'0'));
     function createGeneratedCharacter(profile,index){
       const [name,species,dilemma,location,lesson]=profile;
@@ -4753,22 +4813,6 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       return {chapter:'เหตุการณ์สุ่มระหว่างทาง • พบผู้เดินทาง',badge:'✨ พบตัวละคร '+String(index+5).padStart(2,'0')+'/50',title:name+' • '+lesson,location,mood:'"'+dilemma+'..."',hint:'ใช้ศาสตร์โหรกระต่ายช่วย '+name+' สำรวจ '+lesson+' โดยไม่ตัดสิน',paragraphs:[name+' '+species+' กำลังนั่งพักอยู่ที่'+location+' เมื่อเห็นมูน่าเดินเข้ามา เขาจึงเล่าความในใจว่า "'+dilemma+'"','มูน่าเปิดเข็มทิศดารา แสงดาวเผยให้เห็นว่าปัญหานี้อาจมีความต้องการบางอย่างซ่อนอยู่ใต้ความคิดเดิมๆ','คุณจะเลือกช่วยเขาด้วยวิธีใด?'],choices:options};
     }
     GENERATED_CHARACTER_CATALOG.forEach((profile,index)=>{RANDOM_ENCOUNTERS[GENERATED_CHARACTER_IDS[index]]=createGeneratedCharacter(profile,index);});
-    GENERATED_CHARACTER_CATALOG.forEach((profile,index)=>{
-      const scene=RANDOM_ENCOUNTERS[GENERATED_CHARACTER_IDS[index]];
-      const lockStats=[{wisdom:6},{empathy:6},{courage:6}];
-      const lockSkills=['seer','elementalist','stargazer','shadowWalker'];
-      const first=index%2===0?{stats:lockStats[index%3],skills:[lockSkills[index%4]]}:{stats:lockStats[(index+1)%3]};
-      const second=index%2===0?{stats:lockStats[(index+2)%3]}:{stats:lockStats[(index+2)%3],skills:[lockSkills[(index+1)%4]]};
-      scene.choices[0].requires=first;scene.choices[1].requires=second;
-      delete scene.choices[2].requires;delete scene.choices[3].requires;
-    });
-    // ทุกฉากพบตัวละครมีทางเลือกที่ต้องปลดล็อก 2 ทางเลือก โดยแสดงเฉพาะเงื่อนไข
-    Object.values(RANDOM_ENCOUNTERS).forEach(npcScene=>{
-      if(!npcScene||!Array.isArray(npcScene.choices)||npcScene.choices.length<4)return;
-      npcScene.choices[2].requires={stats:{courage:7}};
-      npcScene.choices[3].requires={stats:{wisdom:7,empathy:7}};
-    });
-
     const RANDOM_WORLD_EVENTS = {
       evt_meteor_shower: {
         chapter: 'เหตุการณ์สุ่มระหว่างทาง • ปรากฏการณ์บนท้องฟ้า',
@@ -7438,6 +7482,42 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
 
 
     const GENERATED_WORLD_EVENT_CATALOG = [["แสงเหนือเหนือหุบเขา","หุบเขาคริสตัล","ท้องฟ้าส่องแสงสีเขียวม่วงเป็นริ้ว","แสงที่เปลี่ยนไปตามมุมมอง"],["วงแหวนจันทราสามชั้น","ลานหินจันทรา","วงแสงสามชั้นปรากฏรอบดวงจันทร์","การมองปัญหาหลายระดับ"],["สายลมย้อนฤดู","ทุ่งหญ้าสี่ฤดู","ลมพัดพากลิ่นของฤดูกาลที่ผ่านไป","การยอมรับวัฏจักรชีวิต"],["ฝนดาวสีคราม","สะพานดาวตก","ละอองดาวสีน้ำเงินตกลงบนพื้น","ความหวังที่เริ่มจากสิ่งเล็ก"],["เงาจันทร์บนทะเลสาบ","ทะเลสาบกระจก","เงาจันทร์แยกเป็นภาพหลายใบ","ความจริงกับการตีความ"],["ดอกไม้บานกลางราตรี","สวนราตรี","ดอกไม้เปิดกลีบเมื่อทุกอย่างเงียบลง","การเติบโตในเวลาของตัวเอง"],["เสียงระฆังจากหอคอยร้าง","หอคอยสายลม","ระฆังดังขึ้นทั้งที่ไม่มีผู้ตี","สัญญาณที่ควรหยุดฟัง"],["หมอกสีทองเคลื่อนผ่าน","ป่าหมอกทอง","หมอกเผยเส้นทางทีละน้อย","ไม่จำเป็นต้องเห็นทุกอย่างก่อนเริ่ม"],["ธารน้ำย้อนขึ้นฟ้า","ธารน้ำดาว","สายน้ำลอยกลับขึ้นสู่ท้องฟ้า","การเปลี่ยนมุมมอง"],["ฝูงผีเสื้อแสงดาว","เนินผีเสื้อ","ผีเสื้อเรืองแสงบินวนรอบมูน่า","ความเปลี่ยนแปลงที่งดงาม"],["ลูกแก้วพยากรณ์แตกร้าว","ศาลาพยากรณ์","ลูกแก้วเผยภาพอนาคตหลายแบบ","อนาคตไม่ใช่คำตัดสิน"],["ประตูมิติกลางสวน","สวนเข็มทิศ","ประตูปรากฏขึ้นชั่วคราว","การเลือกโดยรับผิดชอบ"],["หิมะตกในฤดูร้อน","ลานอาทิตย์","เกล็ดหิมะตกท่ามกลางแสงแดด","ความขัดแย้งที่อยู่ร่วมกันได้"],["แสงเทียนที่ไม่ดับ","ถ้ำเทียนนิรันดร์","เปลวเทียนยังสว่างแม้ไร้เชื้อเพลิง","พลังใจที่ดูแลได้"],["เมล็ดพันธุ์จากดวงดาว","ทุ่งเมล็ดดาว","เมล็ดเรืองแสงตกลงบนดิน","ความตั้งใจที่ต้องลงมือปลูก"],["สุริยุปราคาชั่วขณะ","เนินสุริยัน","แสงกลางวันมืดลงแล้วกลับมาสว่าง","ช่วงมืดที่ไม่ถาวร"],["เสียงเพลงใต้ผืนดิน","ถ้ำเสียงเพลง","เสียงดนตรีดังมาจากใต้เท้า","สิ่งที่ซ่อนอยู่ภายใน"],["ฝนหยดเดียวกลางทะเลทราย","ทะเลทรายแก้ว","เม็ดฝนตกลงบนผืนทรายแห้ง","คุณค่าของสิ่งเล็กน้อย"],["สะพานสายรุ้งปรากฏ","หุบเขาสายรุ้ง","สะพานสีรุ้งเชื่อมสองหน้าผา","การเชื่อมความต่าง"],["ดวงดาวหยุดนิ่ง","ลานดาวนิ่ง","ดวงดาวดูเหมือนหยุดเคลื่อนที่","การหยุดเพื่อทบทวน"],["คลื่นแสงใต้ทะเล","ชายฝั่งเรืองแสง","คลื่นส่องประกายเมื่อซัดเข้าฝั่ง","อารมณ์ที่ขึ้นลง"],["ต้นไม้ผลัดใบในพริบตา","ป่าฤดูกาล","ต้นไม้เปลี่ยนจากผลิใบเป็นผลัดใบ","การปล่อยวาง"],["ลูกไฟนำทาง","เส้นทางโบราณ","ลูกไฟลอยนำทางไปข้างหน้า","เชื่อมั่นแต่ยังใช้วิจารณญาณ"],["ฝุ่นดาวรวมเป็นกลุ่มดาว","หอดูดาวเก่า","ฝุ่นดาวเชื่อมต่อเป็นรูปร่างใหม่","การเห็นความสัมพันธ์"],["ลมพัดพาคำกระซิบ","ทุ่งเสียงกระซิบ","เสียงแผ่วเบาลอยมากับสายลม","ความคิดที่ควรตรวจสอบ"],["น้ำพุแห่งความทรงจำ","สวนความทรงจำ","น้ำพุสะท้อนภาพเหตุการณ์เก่า","อดีตเป็นบทเรียน"],["เงาสะท้อนเดินช้ากว่า","ลานกระจก","เงาของมูน่าขยับช้ากว่าตัวจริง","ช่องว่างระหว่างใจและการกระทำ"],["ฝนใบไม้สีเงิน","ป่าใบเงิน","ใบไม้สีเงินโปรยลงจากฟ้า","การเปลี่ยนผ่านอย่างอ่อนโยน"],["ดวงจันทร์สองดวง","เนินคู่จันทร์","ดวงจันทร์สองดวงปรากฏพร้อมกัน","การยอมรับความจริงสองด้าน"],["ประกายไฟในธารน้ำ","ธารประกาย","ประกายไฟวิ่งอยู่บนผิวน้ำ","พลังที่ต่างกันอยู่ร่วมกัน"],["ประตูหินเปิดเอง","ประตูโบราณ","ประตูหินเปิดออกโดยไม่มีผู้แตะ","โอกาสกับความพร้อม"],["กลุ่มดาวรูปกระต่าย","ท้องฟ้ากระต่าย","ดาวเรียงตัวเป็นรูปร่างกระต่าย","การกลับมาหาตัวเอง"],["หมอกแยกเป็นสองทาง","ทางแยกหมอก","หมอกเปิดทางสองเส้นที่ต่างกัน","การตัดสินใจโดยรู้ข้อแลกเปลี่ยน"],["ผลึกเต้นเป็นจังหวะ","ถ้ำผลึกหัวใจ","ผลึกสั่นตามจังหวะหัวใจ","การรับฟังความรู้สึก"],["รุ้งกินน้ำใต้ดิน","ถ้ำสายรุ้ง","แสงรุ้งปรากฏในถ้ำมืด","ความหวังในพื้นที่คาดไม่ถึง"],["แสงแรกของรุ่งอรุณ","เนินรุ่งอรุณ","แสงแรกแตะขอบฟ้าหลังคืนยาวนาน","การเริ่มต้นใหม่"]];
+
+    const EXTRA_WORLD_EVENT_TYPES = [
+      ['วงแสงเหนือ','หุบเขาแสงเหนือ','แสงสีเขียวม่วงเคลื่อนตัวเหนือยอดเขา','การยอมรับความเปลี่ยนแปลง'],
+      ['ธารน้ำย้อนแสง','ธารน้ำกระจก','สายน้ำสะท้อนภาพที่ไม่ตรงกับสิ่งตรงหน้า','มุมมองที่หลากหลาย'],
+      ['ฝนกลีบดาว','สวนกลีบจันทร์','กลีบดอกไม้เรืองแสงโปรยลงจากท้องฟ้า','การปล่อยวางอย่างอ่อนโยน'],
+      ['เสียงระฆังไร้ผู้ตี','หอคอยสายหมอก','ระฆังดังขึ้นพร้อมเสียงสะท้อนจากความทรงจำ','การรับฟังสัญญาณภายใน'],
+      ['ประตูแสงเคลื่อนที่','ลานประตูดาว','ประตูโปร่งแสงปรากฏและย้ายตำแหน่งไปมา','การเลือกโดยไม่ต้องรู้ทุกคำตอบ'],
+      ['เงาจันทร์แตกแขนง','ทะเลสาบเงาจันทร์','เงาของดวงจันทร์แยกเป็นเส้นทางหลายสาย','ความจริงกับการตีความ'],
+      ['ลมข้ามฤดูกาล','ทุ่งหญ้าสี่ฤดู','สายลมพากลิ่นของฤดูกาลที่ยังมาไม่ถึง','จังหวะชีวิตที่ไม่เหมือนกัน'],
+      ['ผลึกเต้นเป็นจังหวะ','ถ้ำผลึกชีพจร','ผลึกส่องแสงตามจังหวะหัวใจของผู้เดินทาง','การสังเกตความต้องการที่แท้จริง'],
+      ['ดาวตกหยุดนิ่ง','หน้าผาดาวค้างฟ้า','ดาวตกหยุดอยู่กลางอากาศราวกับเวลาเงียบลง','การอยู่กับปัจจุบัน'],
+      ['หมอกเปิดหน้าต่าง','ป่าหมอกเปิดทาง','ม่านหมอกเผยภาพสถานที่ที่มูน่าเคยผ่าน','การเรียนรู้จากประสบการณ์เดิม'],
+      ['วงแหวนแสงซ้อนชั้น','ลานวงแหวนจันทรา','วงแสงหลายชั้นปรากฏรอบดวงจันทร์','การมองปัญหาหลายระดับ']
+    ];
+    const EXTRA_WORLD_EVENT_VARIANTS = [
+      ['ยามรุ่งสาง','เมื่อแสงแรกแตะขอบฟ้า'],
+      ['กลางสายลม','เมื่อสายลมเปลี่ยนทิศ'],
+      ['ใต้แสงดาว','เมื่อท้องฟ้าเปิดกว้าง'],
+      ['ในคืนเงียบ','เมื่อทุกเสียงค่อยๆ สงบลง'],
+      ['ยามฝนพรำ','เมื่อหยดน้ำแตะพื้น'],
+      ['ตรงทางแยก','เมื่อเส้นทางแยกออกเป็นหลายสาย'],
+      ['ริมธารใส','เมื่อสายน้ำสะท้อนแสง'],
+      ['บนเนินสูง','เมื่อมองเห็นเส้นขอบฟ้า'],
+      ['ในสวนลับ','เมื่อดอกไม้เริ่มผลิบาน'],
+      ['ใต้เงาจันทร์','เมื่อแสงจันทร์ทอดยาว']
+    ];
+    for (let i = 0; i < 110; i++) {
+      const e = EXTRA_WORLD_EVENT_TYPES[Math.floor(i / 10)];
+      const v = EXTRA_WORLD_EVENT_VARIANTS[i % 10];
+      GENERATED_WORLD_EVENT_CATALOG.push([
+        e[0] + ' ' + v[0],
+        e[1] + ' ' + v[0],
+        e[2] + ' ' + v[1],
+        e[3] + ' ผ่านการสังเกต ' + v[1]
+      ]);
+    }
     const GENERATED_WORLD_EVENT_IDS = GENERATED_WORLD_EVENT_CATALOG.map((_,i)=>'evt_generated_'+String(i+1).padStart(2,'0'));
     function createGeneratedWorldEvent(profile,index){
       const [title,location,phenomenon,lesson]=profile;
@@ -7449,26 +7529,28 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       ]};
     }
     GENERATED_WORLD_EVENT_CATALOG.forEach((profile,index)=>{RANDOM_WORLD_EVENTS[GENERATED_WORLD_EVENT_IDS[index]]=createGeneratedWorldEvent(profile,index);});
-    GENERATED_WORLD_EVENT_CATALOG.forEach((profile,index)=>{
-      const scene=RANDOM_WORLD_EVENTS[GENERATED_WORLD_EVENT_IDS[index]];
-      scene.choices[0].requires={stats:{wisdom:6}};scene.choices[1].requires={stats:{empathy:6}};
-      delete scene.choices[2].requires;delete scene.choices[3].requires;
-    });
 
-    // Random encounters and world events each expose exactly two choices locked by clear skill/stat requirements.
-    function applyRandomChoiceLocks(pool){
-      Object.values(pool).forEach(scene=>{
-        if(!scene || !Array.isArray(scene.choices) || scene.choices.length<4) return;
-        scene.choices[0].requires={stats:{wisdom:7}};
-        scene.choices[1].requires={stats:{empathy:7}};
-        scene.choices.forEach((choice,index)=>{
-          if(index>1 && choice.requires) delete choice.requires;
-        });
+    // เงื่อนไขล็อกใช้เฉพาะ 10 ตัวละครและ 20 เหตุการณ์ที่คัดจากคลังเดิม
+    // เริ่มบังคับใช้และแสดงเงื่อนไขหลังจบบทที่ 6 เท่านั้น
+    function applySelectedRandomChoiceLocks(pool, count, kind) {
+      const ids = Object.keys(pool).slice(0, count);
+      ids.forEach((id, index) => {
+        const scene = pool[id];
+        if (!scene || !Array.isArray(scene.choices) || scene.choices.length < 2) return;
+        scene.choices.forEach(choice => { if (choice.requires) delete choice.requires; });
+        const skillBranches = ['seer', 'elementalist', 'stargazer', 'shadowWalker'];
+        scene.choices[0].requires = {
+          stats: { wisdom: kind === 'character' ? 6 : 7 },
+          skills: [skillBranches[index % skillBranches.length]]
+        };
+        scene.choices[1].requires = {
+          stats: { empathy: kind === 'character' ? 6 : 7 }
+        };
       });
+      return ids;
     }
-    applyRandomChoiceLocks(RANDOM_ENCOUNTERS);
-    applyRandomChoiceLocks(RANDOM_WORLD_EVENTS);
-
+    const LOCKED_CHARACTER_IDS = applySelectedRandomChoiceLocks(RANDOM_ENCOUNTERS, 10, 'character');
+    const LOCKED_EVENT_IDS = applySelectedRandomChoiceLocks(RANDOM_WORLD_EVENTS, 20, 'event');
 
     // 4. Game State (Saved in Local Storage per device)
     const STORAGE_KEY = 'moona_astrologer_rpg_v1';
@@ -7598,8 +7680,138 @@ function localDateKey(date=new Date()){const y=date.getFullYear(),m=String(date.
 function dateKeyOffset(key,offset){const d=new Date(key+'T12:00:00');d.setDate(d.getDate()+offset);return localDateKey(d);}
 function sceneChapterNumber(sceneId){const scene=SCENES[sceneId];if(!scene)return 0;const m=String(scene.chapter||'').match(/บทที่\s*(\d+)/);return m?Number(m[1]):0;}
 function addCharacterExp(amount,reason){const gain=Math.max(0,Math.floor(Number(amount)||0));if(!gain)return;state.characterExp=(state.characterExp||0)+gain;let leveled=false;while(state.characterExp>=100+((state.characterLevel||1)-1)*50){state.characterExp-=100+((state.characterLevel||1)-1)*50;state.characterLevel=(state.characterLevel||1)+1;leveled=true;if(state.characterLevel%2===0){const a=astroData();a.bonusPoints=(a.bonusPoints||0)+1;state.logs.push({type:'system',text:'เลื่อนระดับตัวละคร! ได้รับ Skill Point พิเศษ 1 แต้ม'});}}state.logs.push({type:'system',text:'ได้รับประสบการณ์จากการเดินทาง'+(reason?' • '+reason:'')});showToast(leveled?'มูน่าเติบโตขึ้นอีกระดับแล้ว':'ได้รับประสบการณ์จากการเดินทาง');}
-function refreshDailyProgress(){const today=localDateKey();if(state.dailyQuotaDate!==today){state.dailyQuotaDate=today;state.chaptersPlayedToday=0;if(state.sceneId==='daily_rest'&&state.dailyLockedNextScene){state.sceneId=state.dailyLockedNextScene;state.dailyLockedNextScene=null;}const n=sceneChapterNumber(state.sceneId);if(n){state.chaptersPlayedToday=1;state.dailyCurrentChapter=n;}else state.dailyCurrentChapter=0;}if(state.lastPlayedDate!==today){const prior=Boolean(state.lastPlayedDate);state.loginStreak=state.lastPlayedDate===dateKeyOffset(today,-1)?(state.loginStreak||0)+1:1;state.lastPlayedDate=today;if(prior&&state.loginStreak>1){addCharacterExp(40+Math.min(5,state.loginStreak-2)*10,'โบนัสเข้าเล่นต่อเนื่อง '+state.loginStreak+' วัน');if(state.loginStreak%3===0){const a=astroData();a.bonusPoints=(a.bonusPoints||0)+1;showToast('Streak '+state.loginStreak+' วัน! ได้รับ Skill Point พิเศษ +1');}}saveState();}}
-function advanceToMainScene(nextId){const n=sceneChapterNumber(nextId);if(n&&n>(state.dailyCurrentChapter||0)){if((state.chaptersPlayedToday||0)>=2){state.dailyLockedNextScene=nextId;state.sceneId='daily_rest';showToast('วันนี้เล่นครบ 2 บทแล้ว • บทถัดไปเปิดพรุ่งนี้');return;}state.chaptersPlayedToday=(state.chaptersPlayedToday||0)+1;state.dailyCurrentChapter=n;}state.sceneId=nextId;}
+
+function grantStreakMilestoneReward() {
+  const milestones = [1, 3, 5, 7, 14, 30];
+  const streak = Number(state.loginStreak || 0);
+  if (!milestones.includes(streak)) return;
+  if (!Array.isArray(state.streakRewardClaims)) state.streakRewardClaims = [];
+  const claimKey = String(state.streakCycleId || 1) + ':' + streak;
+  if (state.streakRewardClaims.includes(claimKey)) return;
+  state.streakRewardClaims.push(claimKey);
+  const rewards = {
+    1: { exp: 30, message: 'รางวัล Streak 1 วัน: EXP +30' },
+    3: { exp: 60, item: 'tea', message: 'รางวัล Streak 3 วัน: EXP +60 และชาดอกจันทร์' },
+    5: { exp: 90, sp: 1, message: 'รางวัล Streak 5 วัน: EXP +90 และ Skill Point +1' },
+    7: { item: 'lantern_charm', message: 'รางวัล Streak 7 วัน: เครื่องรางโคมแสง' },
+    14: { exp: 180, sp: 2, item: 'mirror_shard', message: 'รางวัล Streak 14 วัน: EXP +180, Skill Point +2 และเศษกระจก' },
+    30: { exp: 350, sp: 4, item: 'mirror_shard', message: 'รางวัล Streak 30 วัน: EXP +350, Skill Point +4 และเศษกระจกดารา' }
+  };
+  const reward = rewards[streak];
+  if (reward.exp) addCharacterExp(reward.exp, 'รางวัลเล่นต่อเนื่อง ' + streak + ' วัน');
+  if (reward.sp) {
+    const a = astroData();
+    a.bonusPoints = (a.bonusPoints || 0) + reward.sp;
+  }
+  if (reward.item) state.inventory.push(reward.item);
+  state.logs.push({ type: 'system', text: '🎁 ' + reward.message });
+  showToast(reward.message);
+}
+function markChapterCompleted() {
+  const today = localDateKey();
+  state.chaptersPlayedToday = (state.chaptersPlayedToday || 0) + 1;
+  if (state.lastCompletedDate !== today) {
+    const yesterday = dateKeyOffset(today, -1);
+    if (state.lastCompletedDate === yesterday) {
+      state.loginStreak = (state.loginStreak || 0) + 1;
+    } else {
+      if (state.lastCompletedDate && state.lastCompletedDate !== today) {
+        state.streakCycleId = (state.streakCycleId || 0) + 1;
+      } else if (!state.streakCycleId) {
+        state.streakCycleId = 1;
+      }
+      state.loginStreak = 1;
+    }
+    state.lastCompletedDate = today;
+    grantStreakMilestoneReward();
+  }
+  saveState();
+  return state.chaptersPlayedToday >= 2;
+}
+function makeUniqueJourneyChapterTitle() {
+  const parts = Array.isArray(state.chapterTitleParts) ? state.chapterTitleParts : [];
+  const eventPart = parts.length ? parts[parts.length - 1].event : 'เส้นทางแห่งดวงดาว';
+  const answerPart = parts.length ? parts[parts.length - 1].answer : 'การเรียนรู้ที่เลือกด้วยตัวเอง';
+  const cleanAnswer = String(answerPart).split(':')[0].replace(/[“”"']/g, '').trim().slice(0, 42);
+  const chapterNo = state.journeyChapterNumber || 7;
+  let title = 'บทที่ ' + chapterNo + ' • ' + eventPart + ' — ' + cleanAnswer;
+  const used = Array.isArray(state.usedChapterTitles) ? state.usedChapterTitles : [];
+  let suffix = 2;
+  while (used.includes(title)) {
+    title = 'บทที่ ' + chapterNo + ' • ' + eventPart + ' — ' + cleanAnswer + ' (' + suffix++ + ')';
+  }
+  used.push(title);
+  state.usedChapterTitles = used;
+  return title;
+}
+function queueNextRandomEncounter(nextScene) {
+  if (isRandomCycleComplete()) {
+    state.sceneId = 'elder_truth_finale';
+    state.pendingNextScene = null;
+    state.logs.push({ type: 'system', text: 'ค้นพบตัวละครครบ 150 ตัวและเหตุการณ์ครบ 150 รายการแล้ว ปู่โหรากำลังรออยู่ที่หอดูดาว' });
+    return;
+  }
+  const candidates = [];
+  Object.keys(RANDOM_ENCOUNTERS).forEach(id => {
+    if (!(state.seenEncounters || []).includes(id)) candidates.push({ kind: 'encounter', id });
+  });
+  Object.keys(RANDOM_WORLD_EVENTS).forEach(id => {
+    if (!(state.seenWorldEvents || []).includes(id)) candidates.push({ kind: 'world', id });
+  });
+  if (!candidates.length) {
+    state.sceneId = 'elder_truth_finale';
+    state.pendingNextScene = null;
+    return;
+  }
+  const picked = candidates[Math.floor(Math.random() * candidates.length)];
+  if (picked.kind === 'encounter') {
+    state.seenEncounters.push(picked.id);
+    recordSeenEventInHistory('encounter', picked.id);
+  } else {
+    state.seenWorldEvents.push(picked.id);
+    recordSeenEventInHistory('world', picked.id);
+  }
+  state.pendingNextScene = nextScene;
+  state.sceneId = picked.id;
+}
+function refreshDailyProgress() {
+  const today = localDateKey();
+  if (state.dailyQuotaDate !== today) {
+    state.dailyQuotaDate = today;
+    state.chaptersPlayedToday = 0;
+    if (state.sceneId === 'daily_rest' && state.dailyLockedNextScene) {
+      const resume = state.dailyLockedNextScene;
+      state.dailyLockedNextScene = null;
+      if (resume === 'journey_loop_start') queueNextRandomEncounter('journey_loop_start');
+      else state.sceneId = resume;
+    }
+    saveState();
+  }
+}
+function advanceToMainScene(nextId) {
+  const nextChapter = sceneChapterNumber(nextId);
+  const currentChapter = Number(state.activeStoryChapter || 0);
+  if (nextChapter && nextChapter > currentChapter) {
+    if (currentChapter > 0) {
+      const dailyFull = markChapterCompleted();
+      if (dailyFull) {
+        state.activeStoryChapter = nextChapter;
+        state.dailyCurrentChapter = nextChapter;
+        state.randomFindsInChapter = 0;
+        state.dailyLockedNextScene = nextId;
+        state.sceneId = 'daily_rest';
+        showToast('วันนี้จบบทครบ 2 บทแล้ว • กลับมาเล่นต่อพรุ่งนี้');
+        return;
+      }
+    }
+    state.activeStoryChapter = nextChapter;
+    state.dailyCurrentChapter = nextChapter;
+    state.randomFindsInChapter = 0;
+    state.chapterTitleParts = [];
+  }
+  state.sceneId = nextId;
+}
+
 
     function createInitialState() {
       return {
@@ -7624,8 +7836,11 @@ function advanceToMainScene(nextId){const n=sceneChapterNumber(nextId);if(n&&n>(
         stepsTraveled: 0,
         selfAwareness: 1,
         characterExp: 0, characterLevel: 1,
-        dailyQuotaDate: localDateKey(), chaptersPlayedToday: 1, dailyCurrentChapter: 1,
+        dailyQuotaDate: localDateKey(), chaptersPlayedToday: 0, dailyCurrentChapter: 0,
         dailyLockedNextScene: null, lastPlayedDate: null, loginStreak: 0,
+        lastCompletedDate: null, streakCycleId: 0, streakRewardClaims: [],
+        randomFindsInChapter: 0, activeStoryChapter: 0, chapter6Completed: false,
+        journeyChapterNumber: 7, currentChapterTitle: '', chapterTitleParts: [], usedChapterTitles: [],
         unlockedMilestones: [],
         usedAstrolabeCount: 0,
         usedItemsCount: 0,
@@ -7675,6 +7890,16 @@ function advanceToMainScene(nextId){const n=sceneChapterNumber(nextId);if(n&&n>(
         if (typeof parsed.loginStreak !== 'number') parsed.loginStreak = 0;
         if (parsed.dailyQuotaDate === undefined) parsed.dailyQuotaDate = null;
         if (parsed.lastPlayedDate === undefined) parsed.lastPlayedDate = null;
+        if (parsed.lastCompletedDate === undefined) parsed.lastCompletedDate = null;
+        if (typeof parsed.streakCycleId !== 'number') parsed.streakCycleId = 0;
+        if (!Array.isArray(parsed.streakRewardClaims)) parsed.streakRewardClaims = [];
+        if (typeof parsed.randomFindsInChapter !== 'number') parsed.randomFindsInChapter = 0;
+        if (typeof parsed.activeStoryChapter !== 'number') parsed.activeStoryChapter = sceneChapterNumber(parsed.sceneId) || 0;
+        if (typeof parsed.chapter6Completed !== 'boolean') parsed.chapter6Completed = false;
+        if (typeof parsed.journeyChapterNumber !== 'number') parsed.journeyChapterNumber = 7;
+        if (typeof parsed.currentChapterTitle !== 'string') parsed.currentChapterTitle = '';
+        if (!Array.isArray(parsed.chapterTitleParts)) parsed.chapterTitleParts = [];
+        if (!Array.isArray(parsed.usedChapterTitles)) parsed.usedChapterTitles = [];
         parsed.unlockedEndings = loadUnlockedEndings();
         return parsed;
       } catch (_) {
@@ -8198,7 +8423,7 @@ function advanceToMainScene(nextId){const n=sceneChapterNumber(nextId);if(n&&n>(
       }
     }
 
-function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},missing=[];Object.entries(req.stats||{}).forEach(([key,min])=>{const current=Number(state[key]||0),labels={wisdom:'ปัญญาโหร',empathy:'เมตตา',courage:'ความกล้า'};if(current<min)missing.push((labels[key]||key)+' อย่างน้อย '+min);});const unlocked=astroData().unlockedSkills||[];(req.skills||[]).forEach(id=>{if(!unlocked.includes(id)){const skill=ASTRO_SKILLS.find(x=>x.id===id);missing.push('ต้องปลดล็อก Skill Tree: '+(skill?skill.name:id));}});return{unlocked:missing.length===0,missing};}
+function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId]) && !state.chapter6Completed)return{unlocked:true,missing:[]};const req=ch&&ch.requires?ch.requires:{},missing=[];Object.entries(req.stats||{}).forEach(([key,min])=>{const current=Number(state[key]||0),labels={wisdom:'ปัญญาโหร',empathy:'เมตตา',courage:'ความกล้า'};if(current<min)missing.push((labels[key]||key)+' อย่างน้อย '+min);});const unlocked=astroData().unlockedSkills||[];(req.skills||[]).forEach(id=>{if(!unlocked.includes(id)){const skill=ASTRO_SKILLS.find(x=>x.id===id);missing.push('ต้องปลดล็อก Skill Tree: '+(skill?skill.name:id));}});return{unlocked:missing.length===0,missing};}
     function renderAll() {
       refreshDailyProgress();
       renderTimeTheme();
@@ -8337,7 +8562,7 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
         document.getElementById('btn-play-again').addEventListener('click', resetGame);
       } else {
         const scene = SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId];
-        document.getElementById('header-chapter').textContent = scene.chapter;
+        document.getElementById('header-chapter').textContent = state.journeyChapterNumber >= 7 && state.currentChapterTitle ? state.currentChapterTitle : scene.chapter;
         document.getElementById('scene-badge').textContent = scene.badge;
         document.getElementById('scene-title').textContent = scene.title;
         document.getElementById('location-label').textContent = scene.location;
@@ -8363,7 +8588,7 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
         choicesEl.innerHTML = state.sceneId === 'daily_rest' ? '<div class="rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 text-center text-sm text-amber-100">ครบโควตาเนื้อเรื่องหลัก 2 บทของวันนี้แล้ว<br><span class="text-xs text-indigo-100/70">ความคืบหน้าถูกบันทึกไว้ • กลับมาเล่นต่อได้ในวันถัดไป</span></div>' : scene.choices.map((ch, idx) => {
           const lackStar = ch.costStar && state.starlight < ch.costStar;
           const lackTruths = ch.requireTruths && state.truths.length < ch.requireTruths;
-          const requirement = choiceRequirementState(ch);
+          const requirement = choiceRequirementState(ch, scene);
           const disabled = lackStar || lackTruths || !requirement.unlocked;
 
           return `
@@ -8410,7 +8635,7 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
       const ch = scene && scene.choices[idx];
       if (!ch) return;
 
-      const requirement = choiceRequirementState(ch);
+      const requirement = choiceRequirementState(ch, scene);
       if (!requirement.unlocked) { AudioEngine.warn(); showToast('ทางเลือกนี้ยังล็อกอยู่: ' + requirement.missing.join(' • ')); return; }
       if (ch.costStar && state.starlight < ch.costStar) {
         AudioEngine.warn();
@@ -8515,38 +8740,40 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
       advanceTime();
       recordDistanceProgress();
 
-      if (state.sceneId === 'elder_truth_finale') {
-        const nextScene = state.pendingNextScene || 'ch1_forest_entry';
-        state.pendingNextScene = null;
-        const completedKind = state.pendingRandomCycleKind;
-        if (completedKind === 'encounter') state.seenEncounters = [];
-        if (completedKind === 'world') state.seenWorldEvents = [];
-        const history = loadEventHistory();
-        if (completedKind === 'encounter') history.seenEncounters = [];
-        if (completedKind === 'world') history.seenWorldEvents = [];
-        saveEventHistory(history);
-        state.pendingRandomCycleKind = null;
-        state.pendingNextScene = null;
-        state.logs.push({type:'system',text:'ปู่โหราจบคำถามแล้ว วงจรสุ่มที่ครบคลังเริ่มต้นใหม่ทันที'});
-        advanceToMainScene(nextScene);
-        saveState();
-        renderAll();
-        return;
-      }
 
       if (isRandomEnc || isWorldEvent) {
-        const nextScene = state.pendingNextScene || 'ch1_forest_entry';
+        state.randomFindsInChapter = (state.randomFindsInChapter || 0) + 1;
+        if (!Array.isArray(state.chapterTitleParts)) state.chapterTitleParts = [];
+        state.chapterTitleParts.push({ event: scene.title || 'เหตุการณ์ระหว่างทาง', answer: ch.label || 'การตัดสินใจ' });
+        const nextScene = state.pendingNextScene || 'journey_loop_start';
         state.pendingNextScene = null;
-        const kind = isWorldEvent ? 'world' : 'encounter';
-        const ids = isWorldEvent ? Object.keys(RANDOM_WORLD_EVENTS) : Object.keys(RANDOM_ENCOUNTERS);
-        const seen = isWorldEvent ? state.seenWorldEvents : state.seenEncounters;
-        if (ids.length > 0 && ids.every(id => seen.includes(id))) {
-          state.pendingRandomCycleKind = kind;
-          state.pendingNextScene = nextScene;
+
+        if (isRandomCycleComplete()) {
+          if (nextScene === 'journey_loop_start' && state.randomFindsInChapter >= 5) {
+            if (!state.chapter6Completed) state.chapter6Completed = true;
+            markChapterCompleted();
+          }
           state.sceneId = 'elder_truth_finale';
-          state.logs.push({type:'system',text:isWorldEvent
-            ? 'มูน่าพบเหตุการณ์ครบทั้ง 40 แบบแล้ว ปู่โหราปรากฏตัวเพื่อถามถึงความหมายของโหรกระต่าย'
-            : 'มูน่าพบตัวละครครบทั้ง 50 ตัวแล้ว ปู่โหราปรากฏตัวเพื่อถามถึงความหมายของโหรกระต่าย'});
+          state.logs.push({ type: 'system', text: 'ค้นพบครบทั้ง 150 ตัวละครและ 150 เหตุการณ์แล้ว ปู่โหราปรากฏตัวเพื่อถามบทเรียนจากการเดินทาง' });
+        } else if (state.randomFindsInChapter < 5) {
+          queueNextRandomEncounter(nextScene);
+        } else if (nextScene === 'journey_loop_start') {
+          if (!state.chapter6Completed) {
+            state.chapter6Completed = true;
+            state.journeyChapterNumber = 7;
+          } else {
+            state.journeyChapterNumber = (state.journeyChapterNumber || 7) + 1;
+          }
+          state.currentChapterTitle = makeUniqueJourneyChapterTitle();
+          state.randomFindsInChapter = 0;
+          state.chapterTitleParts = [];
+          const dailyFull = markChapterCompleted();
+          if (dailyFull) {
+            state.dailyLockedNextScene = 'journey_loop_start';
+            state.sceneId = 'daily_rest';
+          } else {
+            queueNextRandomEncounter('journey_loop_start');
+          }
         } else {
           advanceToMainScene(nextScene);
         }
@@ -8556,37 +8783,26 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
       }
 
       if (ch.next === 'finale_resolve') {
-        resolveFinale();
+        if (state.sceneId === 'elder_truth_finale') {
+          resolveFinale();
+        } else {
+          advanceToMainScene('ch6_threshold');
+          saveState();
+          renderAll();
+        }
+      } else if (state.sceneId === 'ch6_threshold') {
+        state.randomFindsInChapter = 0;
+        state.chapterTitleParts = [];
+        queueNextRandomEncounter('journey_loop_start');
+        saveState();
+        renderAll();
       } else {
-        const allWorldIds = Object.keys(RANDOM_WORLD_EVENTS);
-        const allEncIds = Object.keys(RANDOM_ENCOUNTERS);
-        const remainingWorld = allWorldIds.filter(id => !state.seenWorldEvents.includes(id));
-        const remainingEnc = allEncIds.filter(id => !state.seenEncounters.includes(id));
-
-        if ((remainingWorld.length || remainingEnc.length) && Math.random() < 0.7) {
-          const canWorld = remainingWorld.length > 0;
-          const canEnc = remainingEnc.length > 0;
-          const pickWorld = canWorld && canEnc ? Math.random() < 0.5 : canWorld;
-          if (pickWorld) {
-            const picked = pickNonRepeatingEvent('world', allWorldIds, state.seenWorldEvents);
-            if (picked) {
-              state.seenWorldEvents.push(picked);
-              state.pendingNextScene = ch.next;
-              state.sceneId = picked;
-              state.logs.push({type:'system',text:'🌠 ระหว่างการเดินทาง เกิดเหตุการณ์ไม่คาดฝันขึ้นตรงหน้ามูน่า...'});
-              AudioEngine.chime();
-            } else advanceToMainScene(ch.next);
-          } else {
-            const picked = pickNonRepeatingEvent('encounter', allEncIds, state.seenEncounters);
-            if (picked) {
-              state.seenEncounters.push(picked);
-              state.pendingNextScene = ch.next;
-              state.sceneId = picked;
-              state.logs.push({type:'system',text:'✨ ระหว่างทาง มูน่าสัมผัสได้ถึงดวงดาวที่ส่องแสงหม่นลงจากความสับสนในใจใครบางคน...'});
-              AudioEngine.chime();
-            } else advanceToMainScene(ch.next);
-          }
-        } else advanceToMainScene(ch.next);
+        const nextScene = ch.next || state.sceneId;
+        if (sceneChapterNumber(state.sceneId) > 0 && (state.randomFindsInChapter || 0) < 5) {
+          queueNextRandomEncounter(nextScene);
+        } else {
+          advanceToMainScene(nextScene);
+        }
         saveState();
         renderAll();
       }
@@ -8630,7 +8846,7 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
     function resetGame() {
       AudioEngine.click();
       deviceProfile = incrementDevicePlayCount();
-      const dailyCarry = { dailyQuotaDate: state.dailyQuotaDate, chaptersPlayedToday: state.chaptersPlayedToday, dailyCurrentChapter: 1, dailyLockedNextScene: (state.chaptersPlayedToday || 0) >= 2 ? 'ch1_forest_entry' : null, lastPlayedDate: state.lastPlayedDate, loginStreak: state.loginStreak };
+      const dailyCarry = { dailyQuotaDate: state.dailyQuotaDate, chaptersPlayedToday: state.chaptersPlayedToday, dailyCurrentChapter: 0, dailyLockedNextScene: (state.chaptersPlayedToday || 0) >= 2 ? 'ch1_forest_entry' : null, lastPlayedDate: state.lastPlayedDate, lastCompletedDate: state.lastCompletedDate, loginStreak: state.loginStreak, streakCycleId: state.streakCycleId, streakRewardClaims: state.streakRewardClaims };
       state = createInitialState();
       Object.assign(state, dailyCarry);
       if ((state.chaptersPlayedToday || 0) >= 2) state.sceneId = 'daily_rest';
