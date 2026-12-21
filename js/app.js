@@ -7533,6 +7533,9 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
     // เงื่อนไขล็อกใช้เฉพาะ 10 ตัวละครและ 20 เหตุการณ์ที่คัดจากคลังเดิม
     // เริ่มบังคับใช้และแสดงเงื่อนไขหลังจบบทที่ 6 เท่านั้น
     function applySelectedRandomChoiceLocks(pool, count, kind) {
+      Object.values(pool).forEach(scene => {
+        if (scene && Array.isArray(scene.choices)) scene.choices.forEach(choice => { if (choice.requires) delete choice.requires; });
+      });
       const ids = Object.keys(pool).slice(0, count);
       ids.forEach((id, index) => {
         const scene = pool[id];
