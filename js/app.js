@@ -4810,7 +4810,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         {label:'ใช้ความกล้าชวนทดลองก้าวเล็กๆ ที่ทำได้จริง',effects:{courage:2,wisdom:1,spirit:-2,starlight:2,awareness:1},playerInsight:{title:'ผู้เปลี่ยนความเข้าใจเป็นการลงมือ',text:'คุณเลือกการกระทำที่พอดีแทนการรอให้ความกลัวหายไปทั้งหมด'},log:name+' ตัดสินใจลองเปลี่ยนสิ่งเล็กๆ หนึ่งอย่าง'},
         {label:'ชวนสำรวจเงาที่ซ่อนอยู่โดยไม่กล่าวโทษตัวเอง',effects:{wisdom:1,empathy:1,courage:1,awareness:2,spirit:4},playerInsight:{title:'ผู้ยอมรับทั้งแสงและเงา',text:'คุณมองเห็นด้านที่ไม่สมบูรณ์โดยไม่ลดทอนคุณค่าของตัวเอง'},log:name+' ยอมรับความรู้สึกที่เคยพยายามซ่อนไว้'}
       ];
-      return {chapter:'เหตุการณ์สุ่มระหว่างทาง • พบผู้เดินทาง',badge:'✨ พบตัวละคร '+String(index+5).padStart(2,'0')+'/50',title:name+' • '+lesson,location,mood:'"'+dilemma+'..."',hint:'ใช้ศาสตร์โหรกระต่ายช่วย '+name+' สำรวจ '+lesson+' โดยไม่ตัดสิน',paragraphs:[name+' '+species+' กำลังนั่งพักอยู่ที่'+location+' เมื่อเห็นมูน่าเดินเข้ามา เขาจึงเล่าความในใจว่า "'+dilemma+'"','มูน่าเปิดเข็มทิศดารา แสงดาวเผยให้เห็นว่าปัญหานี้อาจมีความต้องการบางอย่างซ่อนอยู่ใต้ความคิดเดิมๆ','คุณจะเลือกช่วยเขาด้วยวิธีใด?'],choices:options};
+      return {chapter:'เหตุการณ์สุ่มระหว่างทาง • พบผู้เดินทาง',badge:'✨ พบตัวละคร '+String(index+5).padStart(2,'0')+'/150',title:name+' • '+lesson,location,mood:'"'+dilemma+'..."',hint:'ใช้ศาสตร์โหรกระต่ายช่วย '+name+' สำรวจ '+lesson+' โดยไม่ตัดสิน',paragraphs:[name+' '+species+' กำลังนั่งพักอยู่ที่'+location+' เมื่อเห็นมูน่าเดินเข้ามา เขาจึงเล่าความในใจว่า "'+dilemma+'"','มูน่าเปิดเข็มทิศดารา แสงดาวเผยให้เห็นว่าปัญหานี้อาจมีความต้องการบางอย่างซ่อนอยู่ใต้ความคิดเดิมๆ','คุณจะเลือกช่วยเขาด้วยวิธีใด?'],choices:options};
     }
     GENERATED_CHARACTER_CATALOG.forEach((profile,index)=>{RANDOM_ENCOUNTERS[GENERATED_CHARACTER_IDS[index]]=createGeneratedCharacter(profile,index);});
     const RANDOM_WORLD_EVENTS = {
@@ -7521,7 +7521,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
     const GENERATED_WORLD_EVENT_IDS = GENERATED_WORLD_EVENT_CATALOG.map((_,i)=>'evt_generated_'+String(i+1).padStart(2,'0'));
     function createGeneratedWorldEvent(profile,index){
       const [title,location,phenomenon,lesson]=profile;
-      return {chapter:'เหตุการณ์สุ่มระหว่างทาง • ปรากฏการณ์บนท้องฟ้า',badge:'🌠 เหตุการณ์ '+String(index+5).padStart(2,'0')+'/40',title,location,mood:'"'+lesson+'..."',hint:'ปรากฏการณ์นี้ชวนให้มูน่าทบทวน '+lesson,hintDetail:lesson,paragraphs:[phenomenon+' มูน่าหยุดมองปรากฏการณ์ตรงหน้า แสงและเงาค่อยๆ เปลี่ยนรูปร่างราวกับกำลังส่งสารบางอย่าง','เข็มทิศดาราสั่นเบาๆ ราวกับชวนให้เลือกว่าจะตอบสนองต่อสิ่งที่พบอย่างไร'],choices:[
+      return {chapter:'เหตุการณ์สุ่มระหว่างทาง • ปรากฏการณ์บนท้องฟ้า',badge:'🌠 เหตุการณ์ '+String(index+5).padStart(2,'0')+'/150',title,location,mood:'"'+lesson+'..."',hint:'ปรากฏการณ์นี้ชวนให้มูน่าทบทวน '+lesson,hintDetail:lesson,paragraphs:[phenomenon+' มูน่าหยุดมองปรากฏการณ์ตรงหน้า แสงและเงาค่อยๆ เปลี่ยนรูปร่างราวกับกำลังส่งสารบางอย่าง','เข็มทิศดาราสั่นเบาๆ ราวกับชวนให้เลือกว่าจะตอบสนองต่อสิ่งที่พบอย่างไร'],choices:[
         {label:'สังเกตปรากฏการณ์อย่างมีสติ แล้วหาความหมายด้วยปัญญาโหร',effects:{wisdom:2,awareness:2,starlight:1},log:'มูน่ามองเห็นรายละเอียดและความเชื่อมโยงใหม่จาก '+title},
         {label:'เปิดใจรับความรู้สึกที่เกิดขึ้นโดยไม่รีบตัดสิน',effects:{empathy:2,spirit:10,awareness:1},log:'บรรยากาศรอบตัวอ่อนโยนขึ้น มูน่าได้พักใจท่ามกลาง '+title},
         {label:'ทดลองเข้าใกล้ปรากฏการณ์ด้วยความกล้าและระมัดระวัง',effects:{courage:2,starlight:2,spirit:-3,awareness:1},log:'มูน่าได้เรียนรู้จากการลงมือสำรวจ '+title},
@@ -7894,7 +7894,10 @@ function advanceToMainScene(nextId) {
         if (typeof parsed.streakCycleId !== 'number') parsed.streakCycleId = 0;
         if (!Array.isArray(parsed.streakRewardClaims)) parsed.streakRewardClaims = [];
         if (typeof parsed.randomFindsInChapter !== 'number') parsed.randomFindsInChapter = 0;
-        if (typeof parsed.activeStoryChapter !== 'number') parsed.activeStoryChapter = sceneChapterNumber(parsed.sceneId) || 0;
+        if (!Array.isArray(parsed.seenEncounters)) parsed.seenEncounters = [];
+        if (!Array.isArray(parsed.seenWorldEvents)) parsed.seenWorldEvents = [];
+        if (typeof parsed.activeStoryChapter !== 'number') parsed.activeStoryChapter = sceneChapterNumber(parsed.pendingNextScene) || sceneChapterNumber(parsed.sceneId) || 0;
+        if (parsed.lastCompletedDate === null && parsed.sceneId !== 'daily_rest') parsed.chaptersPlayedToday = 0;
         if (typeof parsed.chapter6Completed !== 'boolean') parsed.chapter6Completed = false;
         if (typeof parsed.journeyChapterNumber !== 'number') parsed.journeyChapterNumber = 7;
         if (typeof parsed.currentChapterTitle !== 'string') parsed.currentChapterTitle = '';
