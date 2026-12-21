@@ -8969,15 +8969,24 @@ function choiceRequirementState(ch){const req=ch&&ch.requires?ch.requires:{},mis
       { id: 'eclipse_guardian', name: 'ผู้พิทักษ์คราส', path: 'shadowWalker', tier: 3, maxLevel: 3, costPerLevel: 2, requires: [{ id: 'shadow_integration', level: 2 }], stat: 'courage', bonus: 1, condition: 'awareness7', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness อย่างน้อย 7' }
     ];    const STORY_MYSTERY = JSON.parse(`{"1":{"whisper":"เสียงกระซิบจากแนวสนเรียกชื่อมูน่าด้วยน้ำเสียงของปู่โหรา ทั้งที่ไม่มีใครอยู่ตรงนั้น เมื่อหันกลับไป รอยเท้าคู่หนึ่งกลับหันปลายเท้าเข้าหาป่า","clue":"ใต้เปลือกสนมีตราพระจันทร์เสี้ยวซ้อนกันสามชั้น พร้อมข้อความว่า ครั้งนี้อย่าเชื่อแผนที่","shadow":"ในแอ่งน้ำ มูน่าเห็นเงาของตัวเองยืนอยู่ข้างหลัง ทั้งที่ตัวจริงยืนอยู่เพียงลำพัง"},"2":{"whisper":"นาฬิกาทุกเรือนในตลาดเดินไม่ตรงกัน แต่จะหยุดพร้อมกันเมื่อมูน่าเอ่ยชื่อปู่โหรา พ่อค้าบางคนรีบหลบสายตาเหมือนเคยพบเธอมาแล้ว","clue":"บัญชีเก่าบันทึกชื่อมูน่าไว้ก่อนวันที่เธอเกิดหลายสิบปี พร้อมลายมือปู่โหราว่า อย่าให้เธอเห็นฉบับเต็ม","shadow":"เสียงระฆังดังขึ้นจากหอนาฬิกาที่ไม่มีระฆัง"},"3":{"whisper":"ผิวน้ำสะท้อนท้องฟ้าที่ไม่มีดาว แต่กลุ่มดาวรูปกระต่ายกลับปรากฏในน้ำ ทั้งที่บนฟ้าจริงไม่มีอยู่","clue":"เงาสะท้อนขยับช้ากว่ามูน่าหนึ่งจังหวะ และริมฝีปากของมันพูดว่า อย่าตามหาปู่ จงตามหาคนที่ปู่พยายามลืม","shadow":"เสียงจากถ้ำเป็นเสียงของมูน่าเอง แต่พูดถึงเหตุการณ์ที่เธอยังไม่เคยพบ"},"4":{"whisper":"บันทึกการเดินทางของปู่โหราหลายฉบับจบลงด้วยประโยคเดียวกัน แม้วันที่จะต่างกันราวกับเขาเขียนมันซ้ำมาหลายชีวิต","clue":"หน้าสุดท้ายมีลายเซ็นของมูน่าอยู่ใต้คำว่า ผู้เริ่มต้นรอบถัดไป","shadow":"ภาพกระต่ายสองตัวบนเพดานถือเข็มทิศและเศษกระจก ใบหน้าของทั้งคู่ถูกขูดออก"},"5":{"whisper":"เสียงสะท้อนเรียกมูน่าว่า ผู้กลับมา ไม่ใช่ ผู้มาเยือน ประตูทั้งสามบานเผยภาพสถานที่เดียวกันแต่คนละช่วงเวลา","clue":"ผลึกดาราไม่ได้เก็บคำทำนายอนาคต แต่มันเก็บความทรงจำของผู้ที่เคยเลือกเส้นทางนี้มาก่อน และหนึ่งในเสียงนั้นเป็นเสียงของมูน่า","shadow":"บนผนังมีรอยขีดนับจำนวนรอบที่ผ่านไป ตัวเลขถูกลบซ้ำจนอ่านไม่ออก"}} `);
 function getStoryMystery(sceneId, scene) {
-  const match = String(scene?.chapter || '').match(/บทที่\s*(\d+)/);
-  const layer = STORY_MYSTERY[match ? match[1] : '0'];
-  if (!layer || !SCENES[sceneId]) return '';
+  // เปิดเผยเบาะแสเฉพาะฉากที่เนื้อเรื่องกำหนดไว้เท่านั้น
+  const revealScenes = {
+    ch1_forest_entry: '1',
+    ch2_clockwork_lane: '2',
+    ch3_mirror_lake: '3',
+    ch4_ancient_library: '4',
+    ch5_truth_archive: '5'
+  };
+  const chapter = revealScenes[sceneId];
+  if (!chapter || !scene || !SCENES[sceneId]) return '';
+  const layer = STORY_MYSTERY[chapter];
+  if (!layer) return '';
   const levels = state.astrology?.skillLevels || {};
   const canRead = (state.wisdom || 0) >= 7 || (state.selfAwareness || 1) >= 4 || (levels.seer || 0) >= 1;
   const canSeeShadow = (state.courage || 0) >= 7 || (levels.shadowWalker || 0) >= 1;
   const clue = canRead
     ? '<div class="mt-2 rounded-lg border border-amber-300/20 bg-amber-300/5 p-2 text-amber-100/90"><b class="text-amber-200">เศษเบาะแสที่อ่านออก</b><p class="mt-1">' + layer.clue + '</p></div>'
-    : '<p class="mt-2 text-[10px] text-indigo-200/70">บางอย่างยังอ่านไม่ออก... พัฒนาปัญญาหรือการตระหนักรู้เพื่อสังเกตสิ่งที่ซ่อนอยู่</p>';
+    : '';
   const shadow = canSeeShadow ? '<p class="mt-2 text-purple-100/90"><b class="text-purple-200">สิ่งที่เห็นเพียงชั่วพริบตา:</b> ' + layer.shadow + '</p>' : '';
   return '<section class="mt-3 rounded-xl border border-purple-300/25 bg-slate-950/70 p-3 text-xs leading-relaxed"><div class="font-bold text-purple-200">◈ สัญญาณที่ไม่ควรเกิดขึ้น</div><p class="mt-2 text-indigo-100/90">' + layer.whisper + '</p>' + clue + shadow + '</section>';
 }
