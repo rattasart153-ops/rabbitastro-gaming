@@ -8437,9 +8437,9 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       const plays = deviceProfile.playCount || 1;
       const lvTitle = getDeviceSelfLevelTitle(lv);
       const badgeEl = document.getElementById('moona-level-badge');
-      if (badgeEl) badgeEl.textContent = `Lv.${lv} เข้าใจตัวเอง`;
+      if (badgeEl) badgeEl.textContent = `Moona Lv.${lv}`;
       const devInfoEl = document.getElementById('device-level-info');
-      if (devInfoEl) devInfoEl.textContent = `ระดับเข้าใจตัวเอง (เครื่องนี้): Lv.${lv} • ${lvTitle} (เล่นแล้ว ${plays} รอบ)`;
+      if (devInfoEl) devInfoEl.textContent = `บันทึกการเดินทาง • ${lvTitle} • เดินทางมาแล้ว ${plays} รอบ`;
       document.getElementById('stat-spirit-text').textContent = `${state.spirit} / ${state.maxSpirit}`;
       document.getElementById('stat-spirit-bar').style.width = `${Math.max(0, Math.min(100, (state.spirit / state.maxSpirit) * 100))}%`;
       document.getElementById('stat-star-text').textContent = `${state.starlight} / ${state.maxStarlight}`;
@@ -8513,7 +8513,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
             <div class="p-3.5 rounded-xl bg-slate-950/55 border border-cyan-300/30 space-y-2">
               <div class="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                 <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                Vibe Check ตัวตนของคุณ: ${profile.archetypeTitle}
+                เส้นทางที่สะท้อนตัวตนของคุณ: ${profile.archetypeTitle}
               </div>
               <p class="text-xs text-indigo-100 leading-relaxed">${profile.archetypeDesc}</p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
@@ -8528,7 +8528,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
               </div>
               <p class="text-xs text-indigo-200/90"><strong class="text-amber-200">สไตล์การเล่นของคุณ:</strong> ${profile.decisionStyle}</p>
               <div class="p-2.5 rounded-lg bg-amber-400/10 border border-amber-300/30 text-xs text-amber-100 italic">
-                💭 คำถามชวนรีเฟลกต์: "${profile.reflectionQuestion}"
+                🌙 ถ้อยคำที่อาจอยากเก็บไว้: "${profile.reflectionQuestion}"
               </div>
             </div>
 
@@ -8540,12 +8540,9 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
             ` : ''}
 
             <div class="pt-1 flex flex-wrap gap-2 text-xs text-amber-200">
-              <span class="px-2.5 py-1 rounded-lg bg-slate-950/60 border border-white/10">ปัญญาโหร: ${state.wisdom}</span>
-              <span class="px-2.5 py-1 rounded-lg bg-slate-950/60 border border-white/10">เมตตา: ${state.empathy}</span>
-              <span class="px-2.5 py-1 rounded-lg bg-slate-950/60 border border-white/10">ความกล้า: ${state.courage}</span>
-              <span class="px-2.5 py-1 rounded-lg bg-slate-950/60 border border-white/10">เศษเสี้ยวสัจธรรม: ${state.truths.length}/5 | คีย์เวิร์ดฮีลใจ: ${(state.healingKeywords || []).length}/20</span>
-              <span class="px-2.5 py-1 rounded-lg bg-cyan-950/70 border border-cyan-400/30 text-cyan-200">ระยะทาง: ${state.stepsTraveled || 0} ก้าว (รู้จักตัวเอง ระดับ ${(typeof state.selfAwareness === 'number') ? state.selfAwareness : 1}/10)</span>
-              <span class="px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-300/35 text-amber-200">ระดับเข้าใจตัวเอง (เครื่องนี้): Lv.${deviceProfile.moonaLevel} (เล่น ${deviceProfile.playCount} รอบ)</span>
+              <span class="px-2.5 py-1 rounded-lg bg-slate-950/60 border border-white/10">เศษเสี้ยวความจริงที่ค้นพบ ${state.truths.length}</span>
+              <span class="px-2.5 py-1 rounded-lg bg-cyan-950/70 border border-cyan-400/30 text-cyan-200">ระยะทางที่เดินทางร่วมกัน ${state.stepsTraveled || 0} ก้าว</span>
+              <span class="px-2.5 py-1 rounded-lg bg-amber-400/15 border border-amber-300/35 text-amber-200">Moona Lv.${deviceProfile.moonaLevel} • เดินทางมาแล้ว ${deviceProfile.playCount} รอบ</span>
             </div>
           </div>
         `;
@@ -8555,11 +8552,11 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         choicesEl.innerHTML = `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button id="btn-copy-profile" type="button" class="choice-btn w-full text-left px-4 py-3 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-300/50 text-cyan-100 font-semibold text-sm flex items-center justify-between">
-              <span>ก๊อปปี้ผลไปแชร์ต่อ</span>
+              <span>แบ่งปันบันทึกการเดินทาง</span>
               <i data-lucide="copy" class="w-4 h-4"></i>
             </button>
             <button id="btn-play-again" type="button" class="choice-btn w-full text-left px-4 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm flex items-center justify-between">
-              <span>เล่นอีกรอบ (${state.unlockedEndings.length}/10)</span>
+              <span>เริ่มการเดินทางครั้งใหม่</span>
               <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
             </button>
           </div>
@@ -8609,9 +8606,9 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
               } flex items-start justify-between gap-3"
             >
               <div class="flex items-start gap-2.5">
-                <span class="w-5 h-5 rounded-md bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                <span class="w-5 h-5 rounded-full bg-amber-400/10 border border-amber-300/25 text-amber-200/80 text-xs flex items-center justify-center shrink-0 mt-0.5">✦</span>
                 <div class="text-sm font-medium text-white leading-snug">${ch.label}</div>
-                ${!requirement.unlocked ? `<div class="text-[10px] text-rose-200/80 mt-1">เงื่อนไขล็อก: ${requirement.missing.join(' • ')}</div>` : ''}
+                ${!requirement.unlocked ? `<div class="text-[10px] text-rose-200/80 mt-1">เส้นทางนี้ยังต้องใช้ประสบการณ์อีกเล็กน้อย</div>` : ''}
               </div>
               <i data-lucide="chevron-right" class="w-4 h-4 text-amber-300/70 shrink-0 mt-1"></i>
             </button>
@@ -8642,7 +8639,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       if (!ch) return;
 
       const requirement = choiceRequirementState(ch, scene);
-      if (!requirement.unlocked) { AudioEngine.warn(); showToast('ทางเลือกนี้ยังล็อกอยู่: ' + requirement.missing.join(' • ')); return; }
+      if (!requirement.unlocked) { AudioEngine.warn(); showToast('เส้นทางนี้ยังไม่เปิดออกในตอนนี้ ลองเติบโตและสำรวจโลกต่อไปก่อนนะ'); return; }
       if (ch.costStar && state.starlight < ch.costStar) {
         AudioEngine.warn();
         showToast('พลังดาวไม่พอแฮะ ลองกดใช้ของในกระเป๋าดูก่อนนะ');
@@ -8667,7 +8664,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         const passed = total >= ch.check.target;
         state.logs.push({
           type: 'roll',
-          text: `🎲 **ทอยเต๋าเช็กดวง (${total} vs ${ch.check.target}):** ${skillBonus ? 'โบนัส Skill Tree +' + skillBonus + ' • ' : ''}${passed ? 'ปังมาก! ' + ch.check.successMsg : 'แอบเฟลนิดนึง! ' + ch.check.failMsg}`
+          text: `${passed ? '✨ จังหวะนี้เป็นใจให้มูน่า' : '🌙 ครั้งนี้ยังไม่เป็นอย่างหวัง'} ${passed ? ch.check.successMsg : ch.check.failMsg}`
         });
         if (passed) {
           AudioEngine.success();

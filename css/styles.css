@@ -76,3 +76,8 @@
     .spin-slow {
       animation: spinSlow 24s linear infinite;
     }
+
+/* Keep character attributes in the game systems without presenting them as a quiz scorecard. */
+.alignment-stats { display: none; }
+.choice-btn { min-height: 3.25rem; line-height: 1.55; }
+.choice-btn:disabled { filter: saturate(.55); }
