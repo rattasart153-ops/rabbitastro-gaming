@@ -443,3 +443,15 @@ img {
   }
 }
 
+/* Override utility-class grid declarations at the tablet and phone breakpoints. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  body > .relative.z-10 main.grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+}
+@media (max-width: 639px) {
+  body > .relative.z-10 main.grid {
+    display: flex;
+  }
+}
