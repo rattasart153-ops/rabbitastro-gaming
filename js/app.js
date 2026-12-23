@@ -7614,19 +7614,21 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         if (!Array.isArray(data.completed)) data.completed = [];
         if (!data.runDiscovery || typeof data.runDiscovery !== 'object') data.runDiscovery = {};
         if (typeof data.pendingNarrative !== 'string') data.pendingNarrative = '';
+        if (!Array.isArray(data.pendingNarratives)) data.pendingNarratives = data.pendingNarrative ? [data.pendingNarrative] : [];
         LOST_MEMORY_MISSIONS.forEach(m => {
           const q = data.missions[m.id] && typeof data.missions[m.id] === 'object' ? data.missions[m.id] : {};
           data.missions[m.id] = {
             status: ['undiscovered','in_progress','waiting_for_clue','completed'].includes(q.status) ? q.status : 'undiscovered',
             discoveredAtRun: Number(q.discoveredAtRun) || 0,
             clues: Array.isArray(q.clues) ? q.clues : [],
-            lastProgressAt: Number(q.lastProgressAt) || 0
+            lastProgressAt: Number(q.lastProgressAt) || 0,
+            restorationStyle: typeof q.restorationStyle === 'string' ? q.restorationStyle : ''
           };
           if (data.completed.includes(m.id)) data.missions[m.id].status = 'completed';
         });
         return data;
       } catch (_) {
-        const fresh = { missions: {}, witnessEvidence: [], recordKeys: [], completed: [], runDiscovery: {}, pendingNarrative: '' };
+        const fresh = { missions: {}, witnessEvidence: [], recordKeys: [], completed: [], runDiscovery: {}, pendingNarrative: '', pendingNarratives: [] };
         LOST_MEMORY_MISSIONS.forEach(m => fresh.missions[m.id] = { status: 'undiscovered', discoveredAtRun: 0, clues: [], lastProgressAt: 0 });
         return fresh;
       }
@@ -7780,7 +7782,8 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
             q.status = 'completed';
             q.restorationStyle = evidence.tone;
             if (!data.completed.includes(m.id)) data.completed.push(m.id);
-            data.pendingNarrative = m.completion;
+            data.pendingNarratives.push(m.completion);
+            data.pendingNarratives = data.pendingNarratives.slice(-10);
           }
         }
       });
@@ -7792,7 +7795,8 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         q.status = 'waiting_for_clue';
         q.discoveredAtRun = runId;
         data.runDiscovery[runId] = foundThisRun + 1;
-        data.pendingNarrative = 'เข็มทิศดาราสั่นเบาๆ เมื่อธาตุ พฤติกรรม ฤกษ์ และเงาที่ซ่อนอยู่เริ่มสะท้อนถึงเรื่องราวที่ขาดหายไป: ' + picked.hint;
+        data.pendingNarratives.push('เข็มทิศดาราสั่นเบาๆ เมื่อธาตุ พฤติกรรม ฤกษ์ และเงาที่ซ่อนอยู่เริ่มสะท้อนถึงเรื่องราวที่ขาดหายไป: ' + picked.hint);
+        data.pendingNarratives = data.pendingNarratives.slice(-10);
       }
       saveLostMemory(data);
     }
@@ -7830,8 +7834,8 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
 
     function consumeLostMemoryNarrative() {
       const data = loadLostMemory();
-      if (!data.pendingNarrative) return '';
-      const line = data.pendingNarrative;
+      if (!Array.isArray(data.pendingNarratives)) data.pendingNarratives = [];
+      const line = data.pendingNarratives.shift() || data.pendingNarrative || '';
       data.pendingNarrative = '';
       saveLostMemory(data);
       return line;
