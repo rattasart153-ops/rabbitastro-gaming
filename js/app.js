@@ -7737,7 +7737,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       if (moon.recordKeys.includes(key)) return;
       const evidence = memoryEvidence(choice, scene);
       const text = String(choice && choice.log || choice && choice.label || 'มูน่าเลือกอยู่ข้างเขา').slice(0, 180);
-      const profileIndex = Math.max(0, Number(id.replace('enc_generated_', '')) - 1);
+      const profileIndex = Math.max(0, Number(sceneId.replace('enc_generated_', '')) - 1);
       const profile = GENERATED_CHARACTER_CATALOG[profileIndex] || [];
       const dilemma = String(profile[2] || '');
       const lesson = String(profile[4] || '');
