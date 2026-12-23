@@ -7737,7 +7737,14 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       if (moon.recordKeys.includes(key)) return;
       const evidence = memoryEvidence(choice, scene);
       const text = String(choice && choice.log || choice && choice.label || 'มูน่าเลือกอยู่ข้างเขา').slice(0, 180);
-      const delta = evidence.tone.includes('เมตตา') || evidence.tone.includes('กล้า') || evidence.tone.includes('ปัญญา') ? 1 : -1;
+      const profileIndex = Math.max(0, Number(id.replace('enc_generated_', '')) - 1);
+      const profile = GENERATED_CHARACTER_CATALOG[profileIndex] || [];
+      const dilemma = String(profile[2] || '');
+      const lesson = String(profile[4] || '');
+      const resonates = (evidence.tone.includes('เมตตา') && /ดูแล|ความไว้ใจ|ความสัมพันธ์|ยอมรับ|บ้าน/.test(lesson))
+        || (evidence.tone.includes('กล้า') && /กลัว|ไม่กล้า|เปลี่ยน|เริ่ม|ทิศทาง/.test(dilemma + lesson))
+        || (evidence.tone.includes('ปัญญา') && /สำรวจ|จัดลำดับ|แยก|เข้าใจ|ความมั่นคง/.test(lesson));
+      const delta = resonates ? 1 : -1;
       p.familiarity = Math.min(5, p.familiarity + 1);
       p.impression = Math.max(-10, Math.min(10, p.impression + delta));
       p.latestMemory = text;
@@ -7810,7 +7817,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       const index = Math.max(0, Number(String(sceneId).replace('enc_generated_', '')) - 1);
       const profile = GENERATED_CHARACTER_CATALOG[index] || [];
       const personalLesson = profile[4] || 'การค่อยๆ เข้าใจตัวเอง';
-      if (direct) {
+      if (direct && (!witness || Number(direct.at || 0) >= Number(witness.at || 0))) {
         if (p.impression < 0) {
           return 'เขายังระมัดระวังอยู่บ้าง แต่ก็จำได้ว่าครั้งก่อนมูน่าเลือก ' + (p.latestMemory || 'รับฟังเขา') + ' ความรู้สึกครั้งนั้นยังไม่จางหายไปทั้งหมด';
         }
