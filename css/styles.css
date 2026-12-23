@@ -81,3 +81,365 @@
 .alignment-stats { display: none; }
 .choice-btn { min-height: 3.25rem; line-height: 1.55; }
 .choice-btn:disabled { filter: saturate(.55); }
+
+/* Responsive device layouts: phone, tablet, desktop and touch input. */
+:root {
+  --page-gutter: clamp(0.75rem, 2.2vw, 1.5rem);
+  --panel-radius: 1rem;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+button, input, select, textarea {
+  font: inherit;
+}
+
+button, [role="button"], summary {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+img {
+  max-width: 100%;
+}
+
+#story-log,
+#modal-body {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(245, 208, 97, .35) rgba(15, 20, 42, .4);
+}
+
+#story-log {
+  overflow-wrap: anywhere;
+  scroll-behavior: smooth;
+}
+
+#choices-container > *,
+#inventory-list > * {
+  min-width: 0;
+}
+
+.choice-btn {
+  min-height: 3.25rem;
+  padding: .75rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+#modal-overlay {
+  padding:
+    max(1rem, env(safe-area-inset-top))
+    max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
+}
+
+#toast {
+  right: max(1.25rem, env(safe-area-inset-right));
+  bottom: max(1.25rem, env(safe-area-inset-bottom));
+  max-width: min( calc(100vw - 2rem), 26rem );
+}
+
+@media (min-width: 640px) and (max-width: 1023px) {
+  body > .relative.z-10 {
+    max-width: 56rem;
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
+
+  main {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+  }
+
+  main > aside {
+    grid-column: span 4 / span 4;
+  }
+
+  main > section {
+    grid-column: span 8 / span 8;
+    min-width: 0;
+  }
+
+  #inventory-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #story-log {
+    max-height: min(52svh, 34rem);
+  }
+}
+
+@media (max-width: 639px) {
+  body > .relative.z-10 {
+    width: 100%;
+    max-width: none;
+    padding:
+      max(.65rem, env(safe-area-inset-top))
+      max(.65rem, env(safe-area-inset-right))
+      max(.85rem, env(safe-area-inset-bottom))
+      max(.65rem, env(safe-area-inset-left));
+    gap: .7rem;
+  }
+
+  header.glass-panel {
+    align-items: flex-start;
+    padding: .75rem;
+    gap: .7rem;
+    border-radius: 1rem;
+  }
+
+  header.glass-panel > div:first-child {
+    width: 100%;
+    min-width: 0;
+  }
+
+  header.glass-panel > div:last-child {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem;
+  }
+
+  #time-badge {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+
+  header.glass-panel button {
+    min-height: 2.65rem;
+    justify-content: center;
+    padding: .55rem .5rem;
+    white-space: normal;
+    line-height: 1.35;
+    text-align: center;
+  }
+
+  header.glass-panel button span {
+    min-width: 0;
+  }
+
+  /* Put the playable scene before secondary character/inventory panels. */
+  main {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    min-width: 0;
+  }
+
+  main > section {
+    order: 0;
+    width: 100%;
+    min-width: 0;
+  }
+
+  main > aside {
+    order: 1;
+    width: 100%;
+    min-width: 0;
+    gap: .75rem;
+  }
+
+  main > aside > section,
+  main > section > div {
+    border-radius: 1rem;
+  }
+
+  main > aside > section {
+    padding: .85rem;
+  }
+
+  main > aside > section:first-child > div:first-child img {
+    width: 4.5rem;
+    height: 4.5rem;
+  }
+
+  #scene-image {
+    object-position: center;
+  }
+
+  main > section > div > div.relative.h-40 {
+    height: clamp(10.5rem, 42vw, 14rem);
+  }
+
+  main > section > div > div.relative.h-40 > div.absolute.bottom-3 {
+    left: .75rem;
+    right: .75rem;
+    bottom: .7rem;
+    align-items: flex-end;
+    gap: .5rem;
+  }
+
+  #scene-title {
+    font-size: clamp(1rem, 4.2vw, 1.2rem);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+
+  #btn-astrolabe {
+    min-height: 2.65rem;
+    max-width: 45%;
+    white-space: normal;
+    justify-content: center;
+    padding: .5rem .6rem;
+    line-height: 1.25;
+  }
+
+  #story-log {
+    max-height: min(48svh, 25rem);
+    min-height: 9rem;
+    padding: .9rem;
+    font-size: .925rem;
+    line-height: 1.8;
+  }
+
+  main > section > div > .p-4.sm\:p-5.pt-2 {
+    padding: .85rem;
+    padding-top: .7rem;
+  }
+
+  #choices-header {
+    align-items: flex-start;
+  }
+
+  #choices-container {
+    gap: .55rem;
+  }
+
+  .choice-btn {
+    width: 100%;
+    min-height: 3.35rem;
+    padding: .8rem .9rem;
+    text-align: left;
+    line-height: 1.6;
+  }
+
+  #inventory-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #natal-profile-panel,
+  #astro-skill-panel {
+    padding: .8rem;
+  }
+
+  #natal-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #natal-form > div {
+    grid-column: auto;
+  }
+
+  #natal-results {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  #modal-overlay > .glass-panel {
+    width: 100%;
+    max-width: none;
+    max-height: min(88svh, 48rem);
+    border-radius: 1.25rem 1.25rem 0 0;
+    padding:
+      1rem
+      max(1rem, env(safe-area-inset-right))
+      max(1rem, env(safe-area-inset-bottom))
+      max(1rem, env(safe-area-inset-left));
+  }
+
+  #modal-body {
+    min-height: 0;
+  }
+
+  #modal-footer {
+    flex-wrap: wrap;
+  }
+
+  #modal-footer button {
+    min-height: 2.75rem;
+  }
+
+  #toast {
+    left: max(.75rem, env(safe-area-inset-left));
+    right: max(.75rem, env(safe-area-inset-right));
+    bottom: max(.75rem, env(safe-area-inset-bottom));
+    max-width: none;
+  }
+}
+
+@media (max-width: 380px) {
+  header.glass-panel > div:last-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #time-badge {
+    grid-column: auto;
+  }
+
+  #inventory-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  main > section > div > div.relative.h-40 > div.absolute.bottom-3 {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  #btn-astrolabe {
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 639px) and (orientation: landscape) {
+  main > section > div > div.relative.h-40 {
+    height: 10rem;
+  }
+
+  #story-log {
+    max-height: 42svh;
+  }
+
+  main > aside > section:first-child > div:first-child img {
+    width: 3.75rem;
+    height: 3.75rem;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .choice-btn:hover:not(:disabled) {
+    transform: none;
+    box-shadow: none;
+  }
+
+  button, summary, [role="button"] {
+    touch-action: manipulation;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
