@@ -7556,6 +7556,251 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
     const LOCKED_EVENT_IDS = applySelectedRandomChoiceLocks(RANDOM_WORLD_EVENTS, 20, 'event');
 
     // 4. Game State (Saved in Local Storage per device)
+
+    // Moon's Memory + Hidden Witness Memory + Lost Memory
+    // This narrative layer is stored separately from the main game save.
+    const MOON_MEMORY_KEY = 'moona_astrologer_rpg_moon_memory_v1';
+    const LOST_MEMORY_KEY = 'moona_astrologer_rpg_lost_memory_v1';
+    const MOON_MEMORY_CHARACTER_IDS = Array.from({ length: 10 }, (_, i) => 'enc_generated_' + String(i + 1).padStart(2, '0'));
+    const LOST_MEMORY_MISSIONS = [
+      { id: 'forgotten_voice', title: 'เสียงที่ไม่มีใครจำได้', threshold: 2, hint: 'มีถ้อยคำบางคำที่ยังส่งผลต่อหัวใจ แม้ไม่มีใครจำได้ว่าใครเป็นคนพูด' },
+      { id: 'footprints_yesterday', title: 'รอยเท้าที่หายไป', threshold: 3, hint: 'รอยทางที่เลือกเดินอาจเริ่มต้นจากเหตุผลเล็กกว่าที่เจ้าของเรื่องจำได้' },
+      { id: 'two_sides_memory', title: 'ความทรงจำสองด้าน', threshold: 3, hint: 'ความทรงจำสองชุดอาจไม่ตรงกัน โดยที่ไม่มีฝ่ายใดจำเป็นต้องโกหก' },
+      { id: 'silent_witness', title: 'คนที่ยังจดจำ', threshold: 4, hint: 'รายละเอียดบางอย่างยังคงอยู่ในโลก แม้เจ้าของเสียงจะไม่เอ่ยถึงมัน' },
+      { id: 'world_remembers', title: 'สิ่งที่โลกไม่เคยลืม', threshold: 5, hint: 'เศษเสี้ยวจากหลายเส้นทางกำลังสะท้อนถึงเรื่องเดียวกัน' }
+    ];
+
+    function loadMoonMemory() {
+      try {
+        const raw = localStorage.getItem(MOON_MEMORY_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        const data = parsed && typeof parsed === 'object' ? parsed : {};
+        if (!data.characters || typeof data.characters !== 'object') data.characters = {};
+        if (!Array.isArray(data.recordKeys)) data.recordKeys = [];
+        MOON_MEMORY_CHARACTER_IDS.forEach(id => {
+          const p = data.characters[id] && typeof data.characters[id] === 'object' ? data.characters[id] : {};
+          data.characters[id] = {
+            familiarity: Math.max(1, Math.min(5, Number(p.familiarity) || 1)),
+            impression: Math.max(-10, Math.min(10, Number(p.impression) || 0)),
+            latestMemory: typeof p.latestMemory === 'string' ? p.latestMemory : '',
+            lastDialogueId: typeof p.lastDialogueId === 'string' ? p.lastDialogueId : '',
+            recentDialogueIds: Array.isArray(p.recentDialogueIds) ? p.recentDialogueIds.slice(-4) : [],
+            directMemories: Array.isArray(p.directMemories) ? p.directMemories : [],
+            witnessMemories: Array.isArray(p.witnessMemories) ? p.witnessMemories : []
+          };
+        });
+        return data;
+      } catch (_) {
+        const fresh = { characters: {}, recordKeys: [] };
+        MOON_MEMORY_CHARACTER_IDS.forEach(id => {
+          fresh.characters[id] = { familiarity: 1, impression: 0, latestMemory: '', lastDialogueId: '', recentDialogueIds: [], directMemories: [], witnessMemories: [] };
+        });
+        return fresh;
+      }
+    }
+
+    function saveMoonMemory(data) {
+      try { localStorage.setItem(MOON_MEMORY_KEY, JSON.stringify(data)); } catch (_) {}
+    }
+
+    function loadLostMemory() {
+      try {
+        const raw = localStorage.getItem(LOST_MEMORY_KEY);
+        const parsed = raw ? JSON.parse(raw) : null;
+        const data = parsed && typeof parsed === 'object' ? parsed : {};
+        if (!data.missions || typeof data.missions !== 'object') data.missions = {};
+        if (!Array.isArray(data.witnessEvidence)) data.witnessEvidence = [];
+        if (!Array.isArray(data.recordKeys)) data.recordKeys = [];
+        if (!Array.isArray(data.completed)) data.completed = [];
+        if (!data.runDiscovery || typeof data.runDiscovery !== 'object') data.runDiscovery = {};
+        if (typeof data.pendingNarrative !== 'string') data.pendingNarrative = '';
+        LOST_MEMORY_MISSIONS.forEach(m => {
+          const q = data.missions[m.id] && typeof data.missions[m.id] === 'object' ? data.missions[m.id] : {};
+          data.missions[m.id] = {
+            status: ['undiscovered','in_progress','waiting_for_clue','completed'].includes(q.status) ? q.status : 'undiscovered',
+            discoveredAtRun: Number(q.discoveredAtRun) || 0,
+            clues: Array.isArray(q.clues) ? q.clues : [],
+            lastProgressAt: Number(q.lastProgressAt) || 0
+          };
+          if (data.completed.includes(m.id)) data.missions[m.id].status = 'completed';
+        });
+        return data;
+      } catch (_) {
+        const fresh = { missions: {}, witnessEvidence: [], recordKeys: [], completed: [], runDiscovery: {}, pendingNarrative: '' };
+        LOST_MEMORY_MISSIONS.forEach(m => fresh.missions[m.id] = { status: 'undiscovered', discoveredAtRun: 0, clues: [], lastProgressAt: 0 });
+        return fresh;
+      }
+    }
+
+    function saveLostMemory(data) {
+      try { localStorage.setItem(LOST_MEMORY_KEY, JSON.stringify(data)); } catch (_) {}
+    }
+
+    function getCurrentMemoryRunId() {
+      return Math.max(1, Number(deviceProfile && deviceProfile.playCount) || 1);
+    }
+
+    function memoryActionTone(choice) {
+      const e = choice && choice.effects ? choice.effects : {};
+      if ((e.empathy || 0) > 0) return 'เมตตาและการรับฟัง';
+      if ((e.courage || 0) > 0) return 'ความกล้าที่ลงมือ';
+      if ((e.wisdom || 0) > 0) return 'ปัญญาในการมองรากเหตุ';
+      return 'การอยู่กับสิ่งที่เกิดขึ้น';
+    }
+
+    function memoryEvidence(choice, scene) {
+      const e = choice && choice.effects ? choice.effects : {};
+      const element = e.wisdom > 0 ? 'ลม' : e.empathy > 0 ? 'น้ำ' : e.courage > 0 ? 'ไฟ' : 'ดิน';
+      const behavior = e.empathy > 0 ? 'รับฟังอย่างอ่อนโยน' : e.courage > 0 ? 'กล้าก้าวผ่านความลังเล' : e.wisdom > 0 ? 'สำรวจต้นตอด้วยปัญญา' : 'เฝ้าสังเกตโดยไม่เร่งรัด';
+      const phase = ['ข้างขึ้น','เต็มดวง','ข้างแรม','จันทร์ดับ'][Math.abs(Number(state.timePhase) || 0) % 4];
+      const shadow = e.awareness > 0 || e.wisdom > 0 ? 'เงาที่เริ่มได้รับการยอมรับ' : 'ความรู้สึกที่ยังไม่มีชื่อ';
+      return { element: element, behavior: behavior, timing: phase, shadow: shadow, tone: memoryActionTone(choice), location: scene && scene.location ? scene.location : '' };
+    }
+
+    function stableMemoryHash(value) {
+      let h = 2166136261;
+      const s = String(value || '');
+      for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+      return h >>> 0;
+    }
+
+    function getHiddenWitnessIds(sceneId, scene) {
+      // Hidden route-presence simulation: at most two of the ten may witness an event.
+      const key = String(sceneId) + '|' + String(scene && scene.location || '');
+      const hash = stableMemoryHash(key);
+      if ((hash % 100) >= 38) return [];
+      const count = 1 + ((hash >>> 5) % 2);
+      const start = hash % MOON_MEMORY_CHARACTER_IDS.length;
+      const result = [];
+      for (let i = 0; i < MOON_MEMORY_CHARACTER_IDS.length && result.length < count; i++) {
+        result.push(MOON_MEMORY_CHARACTER_IDS[(start + i * 3) % MOON_MEMORY_CHARACTER_IDS.length]);
+      }
+      return result;
+    }
+
+    function addWitnessMemory(sceneId, scene, choice) {
+      const ids = getHiddenWitnessIds(sceneId, scene);
+      if (!ids.length) return;
+      const runId = getCurrentMemoryRunId();
+      const key = 'witness:' + runId + ':' + sceneId;
+      const moon = loadMoonMemory();
+      const lost = loadLostMemory();
+      if (moon.recordKeys.includes(key) || lost.recordKeys.includes(key)) return;
+      const evidence = memoryEvidence(choice, scene);
+      const action = String(choice && choice.log || choice && choice.label || 'การตัดสินใจของมูน่า').slice(0, 180);
+      ids.forEach(id => {
+        const p = moon.characters[id];
+        const record = { key: key + ':' + id, source: 'witness', sceneId: sceneId, action: action, evidence: evidence, runId: runId, at: Date.now() };
+        if (!p.witnessMemories.some(x => x.key === record.key)) {
+          p.witnessMemories.push(record);
+          p.witnessMemories = p.witnessMemories.slice(-24);
+        }
+      });
+      moon.recordKeys.push(key);
+      moon.recordKeys = moon.recordKeys.slice(-500);
+      saveMoonMemory(moon);
+      if (!lost.recordKeys.includes(key)) {
+        lost.recordKeys.push(key);
+        lost.witnessEvidence.push({ key: key, sceneId: sceneId, action: action, evidence: evidence, runId: runId, at: Date.now() });
+        lost.witnessEvidence = lost.witnessEvidence.slice(-120);
+        lost.recordKeys = lost.recordKeys.slice(-500);
+        saveLostMemory(lost);
+        advanceLostMemory(evidence);
+      }
+    }
+
+    function recordDirectMoonMemory(sceneId, scene, choice) {
+      if (!MOON_MEMORY_CHARACTER_IDS.includes(sceneId)) return;
+      const moon = loadMoonMemory();
+      const p = moon.characters[sceneId];
+      const runId = getCurrentMemoryRunId();
+      const key = 'direct:' + runId + ':' + sceneId;
+      if (moon.recordKeys.includes(key)) return;
+      const evidence = memoryEvidence(choice, scene);
+      const text = String(choice && choice.log || choice && choice.label || 'มูน่าเลือกอยู่ข้างเขา').slice(0, 180);
+      const delta = evidence.tone.includes('เมตตา') || evidence.tone.includes('กล้า') || evidence.tone.includes('ปัญญา') ? 1 : -1;
+      p.familiarity = Math.min(5, p.familiarity + 1);
+      p.impression = Math.max(-10, Math.min(10, p.impression + delta));
+      p.latestMemory = text;
+      p.directMemories.push({ key: key, sceneId: sceneId, text: text, evidence: evidence, runId: runId, at: Date.now() });
+      p.directMemories = p.directMemories.slice(-24);
+      moon.recordKeys.push(key);
+      moon.recordKeys = moon.recordKeys.slice(-500);
+      saveMoonMemory(moon);
+    }
+
+    function recordNarrativeMemory(sceneId, scene, choice, isRandomEnc, isWorldEvent) {
+      if (isRandomEnc && MOON_MEMORY_CHARACTER_IDS.includes(sceneId)) {
+        recordDirectMoonMemory(sceneId, scene, choice);
+      } else if (isRandomEnc || isWorldEvent) {
+        addWitnessMemory(sceneId, scene, choice);
+      }
+    }
+
+    function advanceLostMemory(evidence) {
+      const data = loadLostMemory();
+      const runId = getCurrentMemoryRunId();
+      const evidenceKey = [evidence.element, evidence.behavior, evidence.timing, evidence.shadow].join('|');
+      LOST_MEMORY_MISSIONS.forEach(m => {
+        const q = data.missions[m.id];
+        if (q.status !== 'undiscovered' && q.status !== 'completed') {
+          if (!q.clues.includes(evidenceKey)) q.clues.push(evidenceKey);
+          q.status = q.clues.length >= 2 ? 'in_progress' : 'waiting_for_clue';
+          q.lastProgressAt = Date.now();
+          if (q.clues.length >= 3) {
+            q.status = 'completed';
+            if (!data.completed.includes(m.id)) data.completed.push(m.id);
+            data.pendingNarrative = 'เศษความทรงจำบางส่วนกลับมาเชื่อมต่อกันแล้ว แต่สิ่งที่กลับมาอาจไม่เหมือนเรื่องเล่าที่เคยเชื่อทั้งหมด';
+          }
+        }
+      });
+      const foundThisRun = Number(data.runDiscovery[runId] || 0);
+      const candidates = LOST_MEMORY_MISSIONS.filter(m => data.missions[m.id].status === 'undiscovered' && data.witnessEvidence.length >= m.threshold);
+      if (foundThisRun < 2 && candidates.length && Math.random() < 0.52) {
+        const picked = candidates[Math.floor(Math.random() * candidates.length)];
+        const q = data.missions[picked.id];
+        q.status = 'waiting_for_clue';
+        q.discoveredAtRun = runId;
+        data.runDiscovery[runId] = foundThisRun + 1;
+        data.pendingNarrative = picked.hint;
+      }
+      saveLostMemory(data);
+    }
+
+    function getMoonMemoryDialogue(sceneId) {
+      const moon = loadMoonMemory();
+      const p = moon.characters[sceneId];
+      if (!p) return '';
+      const direct = p.directMemories[p.directMemories.length - 1];
+      const witness = p.witnessMemories[p.witnessMemories.length - 1];
+      if (direct) {
+        const lines = [
+          'เขามองมูน่าอยู่นานกว่าครั้งก่อน ราวกับกำลังทบทวนว่าความรู้สึกคุ้นเคยนี้เริ่มต้นขึ้นเมื่อไร',
+          '“ครั้งก่อนเธอไม่ได้รีบให้คำตอบ แต่ทำให้ฉันกล้าฟังตัวเองมากขึ้น”',
+          'ท่าทีของเขาเปลี่ยนไปเล็กน้อย เหมือนบทสนทนาครั้งก่อนยังวางอยู่ตรงกลางระหว่างทั้งคู่'
+        ];
+        return p.familiarity >= 4 ? lines[1] : lines[(p.familiarity + p.directMemories.length) % lines.length];
+      }
+      if (witness) {
+        const lines = [
+          '“บางครั้งการช่วยใครสักคนก็ทิ้งร่องรอยไว้ไกลกว่าที่คนลงมือทำจะรู้ตัวนะ”',
+          'เขาเงียบไปครู่หนึ่ง “โลกใบนี้มีเรื่องบางอย่างที่คนไม่ได้อยู่ตรงกลางเหตุการณ์ก็รับรู้ได้”',
+          '“ฉันเริ่มเชื่อแล้วว่า ความอ่อนโยนไม่ได้หายไปพร้อมกับช่วงเวลาที่มันเกิดขึ้น”'
+        ];
+        return lines[(p.witnessMemories.length + p.familiarity) % lines.length];
+      }
+      return '';
+    }
+
+    function consumeLostMemoryNarrative() {
+      const data = loadLostMemory();
+      if (!data.pendingNarrative) return '';
+      const line = data.pendingNarrative;
+      data.pendingNarrative = '';
+      saveLostMemory(data);
+      return line;
+    }
+
     const STORAGE_KEY = 'moona_astrologer_rpg_v1';
     const DEVICE_PROFILE_KEY = STORAGE_KEY + '_device_profile';
     const TUTORIAL_KEY = STORAGE_KEY + '_tutorial_done';
@@ -8581,7 +8826,10 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
           return `<div class="text-indigo-300/75 text-xs">${formatMarkdownText(entry.text)}</div>`;
         }).join('');
 
-        const sceneBody = scene.paragraphs.map(p => `<p class="text-indigo-50 animate-entry">${formatMarkdownText(p)}</p>`).join('') + getStoryMystery(state.sceneId, scene);
+        const memoryDialogue = getMoonMemoryDialogue(state.sceneId);
+        const lostMemoryDialogue = consumeLostMemoryNarrative();
+        const memoryStory = [memoryDialogue, lostMemoryDialogue].filter(Boolean).map(p => '<p class="text-purple-100/90 italic animate-entry">' + formatMarkdownText(p) + '</p>').join('');
+        const sceneBody = scene.paragraphs.map(p => '<p class="text-indigo-50 animate-entry">' + formatMarkdownText(p) + '</p>').join('') + memoryStory + getStoryMystery(state.sceneId, scene);
         logEl.innerHTML = `
           <div class="space-y-2 pb-3 border-b border-white/10">${recentHistory}</div>
           <div class="space-y-3 pt-2">${sceneBody}</div>
@@ -8591,7 +8839,9 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         choicesEl.innerHTML = state.sceneId === 'daily_rest' ? '<div class="rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 text-center text-sm text-amber-100">ครบโควตาเนื้อเรื่องหลัก 2 บทของวันนี้แล้ว<br><span class="text-xs text-indigo-100/70">ความคืบหน้าถูกบันทึกไว้ • กลับมาเล่นต่อได้ในวันถัดไป</span></div>' : scene.choices.map((ch, idx) => {
           const lackStar = ch.costStar && state.starlight < ch.costStar;
           const lackTruths = ch.requireTruths && state.truths.length < ch.requireTruths;
-          const requirement = choiceRequirementState(ch, scene);
+          recordNarrativeMemory(state.sceneId, scene, ch, isRandomEnc, isWorldEvent);
+
+      const requirement = choiceRequirementState(ch, scene);
           const disabled = lackStar || lackTruths || !requirement.unlocked;
 
           return `
