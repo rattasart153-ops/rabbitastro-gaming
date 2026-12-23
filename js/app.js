@@ -7829,7 +7829,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         return p.familiarity >= 4 ? lines[1] : lines[(p.familiarity + p.directMemories.length) % lines.length];
       }
       if (witness) {
-        if (witness.interpretation) return 'เขานิ่งไปเล็กน้อย ราวกับกำลังทบทวนเรื่อง ' + witness.interpretation + ' โดยไม่อธิบายว่าความคิดนั้นมาจากไหน';
+        if (witness.interpretation) return 'เขานิ่งไปเล็กน้อย ราวกับบางสิ่งที่เกิดขึ้นทำให้เขาหันกลับมามอง ' + witness.interpretation + ' อีกครั้ง โดยไม่อธิบายว่าความคิดนั้นมาจากไหน';
         const tone = witness.evidence && witness.evidence.tone ? witness.evidence.tone : '';
         if (tone.includes('เมตตา')) return '“บางทีการดูแลใครสักคนโดยไม่ตัดสิน อาจทำให้คนที่เฝ้ามองกลับมาคิดถึง ' + personalLesson + ' ของตัวเอง”';
         if (tone.includes('กล้า')) return 'เขามองไปยังเส้นทางข้างหน้า “การกล้าก้าวออกไปของใครบางคน ทำให้ฉันเริ่มทบทวนเรื่อง ' + personalLesson + '”';
