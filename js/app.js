@@ -7563,11 +7563,11 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
     const LOST_MEMORY_KEY = 'moona_astrologer_rpg_lost_memory_v1';
     const MOON_MEMORY_CHARACTER_IDS = Array.from({ length: 10 }, (_, i) => 'enc_generated_' + String(i + 1).padStart(2, '0'));
     const LOST_MEMORY_MISSIONS = [
-      { id: 'forgotten_voice', title: 'เสียงที่ไม่มีใครจำได้', threshold: 2, hint: 'มีถ้อยคำบางคำที่ยังส่งผลต่อหัวใจ แม้ไม่มีใครจำได้ว่าใครเป็นคนพูด' },
-      { id: 'footprints_yesterday', title: 'รอยเท้าที่หายไป', threshold: 3, hint: 'รอยทางที่เลือกเดินอาจเริ่มต้นจากเหตุผลเล็กกว่าที่เจ้าของเรื่องจำได้' },
-      { id: 'two_sides_memory', title: 'ความทรงจำสองด้าน', threshold: 3, hint: 'ความทรงจำสองชุดอาจไม่ตรงกัน โดยที่ไม่มีฝ่ายใดจำเป็นต้องโกหก' },
-      { id: 'silent_witness', title: 'คนที่ยังจดจำ', threshold: 4, hint: 'รายละเอียดบางอย่างยังคงอยู่ในโลก แม้เจ้าของเสียงจะไม่เอ่ยถึงมัน' },
-      { id: 'world_remembers', title: 'สิ่งที่โลกไม่เคยลืม', threshold: 5, hint: 'เศษเสี้ยวจากหลายเส้นทางกำลังสะท้อนถึงเรื่องเดียวกัน' }
+      { id: 'forgotten_voice', title: 'เสียงที่ไม่มีใครจำได้', threshold: 2, minClues: 2, hint: 'มีถ้อยคำบางคำที่ยังส่งผลต่อหัวใจ แม้ไม่มีใครจำได้ว่าใครเป็นคนพูด', completion: 'เสียงที่เคยเลือนหายกลับมาในรูปของความรู้สึกที่ยังจำได้ว่าเคยได้รับกำลังใจ' },
+      { id: 'footprints_yesterday', title: 'รอยเท้าที่หายไป', threshold: 3, minClues: 3, hint: 'รอยทางที่เลือกเดินอาจเริ่มต้นจากเหตุผลเล็กกว่าที่เจ้าของเรื่องจำได้', completion: 'รอยเท้าแรกปรากฏชัดขึ้น เจ้าของเรื่องเริ่มเห็นว่าตนเลือกเส้นทางนี้เพราะอะไร' },
+      { id: 'two_sides_memory', title: 'ความทรงจำสองด้าน', threshold: 3, minClues: 3, hint: 'ความทรงจำสองชุดอาจไม่ตรงกัน โดยที่ไม่มีฝ่ายใดจำเป็นต้องโกหก', completion: 'ความทรงจำสองด้านถูกวางเคียงกัน ความจริงจึงไม่จำเป็นต้องมีผู้ชนะหรือผู้แพ้' },
+      { id: 'silent_witness', title: 'คนที่ยังจดจำ', threshold: 4, minClues: 3, hint: 'รายละเอียดบางอย่างยังคงอยู่ในโลก แม้เจ้าของเสียงจะไม่เอ่ยถึงมัน', completion: 'ร่องรอยจากผู้ที่ไม่เคยเอ่ยปากช่วยยืนยันว่า เหตุการณ์นั้นไม่ได้หายไปจากโลกจริงๆ' },
+      { id: 'world_remembers', title: 'สิ่งที่โลกไม่เคยลืม', threshold: 5, minClues: 4, hint: 'เศษเสี้ยวจากหลายเส้นทางกำลังสะท้อนถึงเรื่องเดียวกัน', completion: 'เศษเสี้ยวจากหลายเส้นทางเชื่อมกันเป็นภาพใหญ่ ความทรงจำที่กลับมาจึงเปลี่ยนความเข้าใจต่อเรื่องราวทั้งหมด' }
     ];
 
     function loadMoonMemory() {
@@ -7732,7 +7732,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
     function recordNarrativeMemory(sceneId, scene, choice, isRandomEnc, isWorldEvent) {
       if (isRandomEnc && MOON_MEMORY_CHARACTER_IDS.includes(sceneId)) {
         recordDirectMoonMemory(sceneId, scene, choice);
-      } else if (isRandomEnc || isWorldEvent) {
+      } else if (isRandomEnc) {
         addWitnessMemory(sceneId, scene, choice);
       }
     }
@@ -7745,12 +7745,24 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         const q = data.missions[m.id];
         if (q.status !== 'undiscovered' && q.status !== 'completed') {
           if (!q.clues.includes(evidenceKey)) q.clues.push(evidenceKey);
+          const parts = q.clues.map(x => String(x).split('|'));
+          const elements = new Set(parts.map(x => x[0]).filter(Boolean));
+          const behaviors = new Set(parts.map(x => x[1]).filter(Boolean));
+          const timings = new Set(parts.map(x => x[2]).filter(Boolean));
+          const shadows = new Set(parts.map(x => x[3]).filter(Boolean));
           q.status = q.clues.length >= 2 ? 'in_progress' : 'waiting_for_clue';
           q.lastProgressAt = Date.now();
-          if (q.clues.length >= 3) {
+          let restored = q.clues.length >= (m.minClues || 3);
+          if (m.id === 'forgotten_voice') restored = restored && behaviors.size >= 2;
+          if (m.id === 'footprints_yesterday') restored = restored && elements.size >= 2;
+          if (m.id === 'two_sides_memory') restored = restored && elements.size >= 2 && behaviors.size >= 2;
+          if (m.id === 'silent_witness') restored = restored && timings.size >= 2;
+          if (m.id === 'world_remembers') restored = restored && elements.size >= 3 && shadows.size >= 2;
+          if (restored) {
             q.status = 'completed';
+            q.restorationStyle = evidence.tone;
             if (!data.completed.includes(m.id)) data.completed.push(m.id);
-            data.pendingNarrative = 'เศษความทรงจำบางส่วนกลับมาเชื่อมต่อกันแล้ว แต่สิ่งที่กลับมาอาจไม่เหมือนเรื่องเล่าที่เคยเชื่อทั้งหมด';
+            data.pendingNarrative = m.completion;
           }
         }
       });
@@ -7762,7 +7774,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         q.status = 'waiting_for_clue';
         q.discoveredAtRun = runId;
         data.runDiscovery[runId] = foundThisRun + 1;
-        data.pendingNarrative = picked.hint;
+        data.pendingNarrative = 'เข็มทิศดาราสั่นเบาๆ เมื่อธาตุ พฤติกรรม ฤกษ์ และเงาที่ซ่อนอยู่เริ่มสะท้อนถึงเรื่องราวที่ขาดหายไป: ' + picked.hint;
       }
       saveLostMemory(data);
     }
@@ -8839,9 +8851,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         choicesEl.innerHTML = state.sceneId === 'daily_rest' ? '<div class="rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 text-center text-sm text-amber-100">ครบโควตาเนื้อเรื่องหลัก 2 บทของวันนี้แล้ว<br><span class="text-xs text-indigo-100/70">ความคืบหน้าถูกบันทึกไว้ • กลับมาเล่นต่อได้ในวันถัดไป</span></div>' : scene.choices.map((ch, idx) => {
           const lackStar = ch.costStar && state.starlight < ch.costStar;
           const lackTruths = ch.requireTruths && state.truths.length < ch.requireTruths;
-          recordNarrativeMemory(state.sceneId, scene, ch, isRandomEnc, isWorldEvent);
-
-      const requirement = choiceRequirementState(ch, scene);
+          const requirement = choiceRequirementState(ch, scene);
           const disabled = lackStar || lackTruths || !requirement.unlocked;
 
           return `
@@ -8900,6 +8910,8 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         showToast(`ต้องมีเศษเสี้ยวสัจธรรมอย่างน้อย ${ch.requireTruths} ชิ้นก่อนนะ`);
         return;
       }
+
+      recordNarrativeMemory(state.sceneId, scene, ch, isRandomEnc, isWorldEvent);
 
       if (ch.costStar) {
         state.starlight = Math.max(0, state.starlight - ch.costStar);
