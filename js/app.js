@@ -7688,20 +7688,29 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       if (moon.recordKeys.includes(key) || lost.recordKeys.includes(key)) return;
       const evidence = memoryEvidence(choice, scene);
       const action = String(choice && choice.log || choice && choice.label || 'การตัดสินใจของมูน่า').slice(0, 180);
+      const newEvidence = [];
       ids.forEach(id => {
         const p = moon.characters[id];
-        const record = { key: key + ':' + id, source: 'witness', sceneId: sceneId, action: action, evidence: evidence, runId: runId, at: Date.now() };
+        const profileIndex = Math.max(0, Number(id.replace('enc_generated_', '')) - 1);
+        const profile = GENERATED_CHARACTER_CATALOG[profileIndex] || [];
+        const dilemma = String(profile[2] || '');
+        const lesson = String(profile[4] || 'การค่อยๆ เข้าใจตัวเอง');
+        const perspective = evidence.tone.includes('เมตตา')
+          ? 'มองผ่านประสบการณ์เรื่อง ' + lesson
+          : evidence.tone.includes('กล้า')
+            ? 'สะท้อนความลังเลเรื่อง ' + dilemma
+            : evidence.tone.includes('ปัญญา')
+              ? 'พยายามเข้าใจเหตุผลเบื้องหลัง ' + lesson
+              : 'เชื่อมโยงเหตุการณ์กับ ' + dilemma;
+        const record = { key: key + ':' + id, source: 'witness', sceneId: sceneId, action: action, evidence: evidence, interpretation: perspective, runId: runId, at: Date.now() };
         if (!p.witnessMemories.some(x => x.key === record.key)) {
           p.witnessMemories.push(record);
           p.witnessMemories = p.witnessMemories.slice(-24);
-          const profileIndex = Math.max(0, Number(id.replace('enc_generated_', '')) - 1);
-          const profile = GENERATED_CHARACTER_CATALOG[profileIndex] || [];
-          const dilemma = String(profile[2] || '');
-          const lesson = String(profile[4] || '');
           const resonates = (evidence.tone.includes('เมตตา') && /ดูแล|ความไว้ใจ|ความสัมพันธ์|ยอมรับ/.test(lesson))
             || (evidence.tone.includes('กล้า') && /กลัว|ไม่กล้า|เปลี่ยน|เริ่ม/.test(dilemma + lesson))
             || (evidence.tone.includes('ปัญญา') && /สำรวจ|จัดลำดับ|แยก|เข้าใจ/.test(lesson));
           p.impression = Math.max(-10, Math.min(10, p.impression + (resonates ? 1 : 0)));
+          newEvidence.push({ key: key + ':' + id, sceneId: sceneId, action: action, evidence: Object.assign({}, evidence, { perspective: perspective }), runId: runId, at: Date.now() });
         }
       });
       moon.recordKeys.push(key);
@@ -7709,11 +7718,11 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       saveMoonMemory(moon);
       if (!lost.recordKeys.includes(key)) {
         lost.recordKeys.push(key);
-        lost.witnessEvidence.push({ key: key, sceneId: sceneId, action: action, evidence: evidence, runId: runId, at: Date.now() });
+        newEvidence.forEach(item => lost.witnessEvidence.push(item));
         lost.witnessEvidence = lost.witnessEvidence.slice(-120);
         lost.recordKeys = lost.recordKeys.slice(-500);
         saveLostMemory(lost);
-        advanceLostMemory(evidence);
+        newEvidence.forEach(item => advanceLostMemory(item.evidence));
       }
     }
 
@@ -7748,7 +7757,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
     function advanceLostMemory(evidence) {
       const data = loadLostMemory();
       const runId = getCurrentMemoryRunId();
-      const evidenceKey = [evidence.element, evidence.behavior, evidence.timing, evidence.shadow].join('|');
+      const evidenceKey = [evidence.element, evidence.behavior, evidence.timing, evidence.shadow, evidence.perspective || ''].join('|');
       LOST_MEMORY_MISSIONS.forEach(m => {
         const q = data.missions[m.id];
         if (q.status !== 'undiscovered' && q.status !== 'completed') {
@@ -7758,12 +7767,13 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
           const behaviors = new Set(parts.map(x => x[1]).filter(Boolean));
           const timings = new Set(parts.map(x => x[2]).filter(Boolean));
           const shadows = new Set(parts.map(x => x[3]).filter(Boolean));
+          const perspectives = new Set(parts.map(x => x[4]).filter(Boolean));
           q.status = q.clues.length >= 2 ? 'in_progress' : 'waiting_for_clue';
           q.lastProgressAt = Date.now();
           let restored = q.clues.length >= (m.minClues || 3);
           if (m.id === 'forgotten_voice') restored = restored && behaviors.size >= 2;
           if (m.id === 'footprints_yesterday') restored = restored && elements.size >= 2;
-          if (m.id === 'two_sides_memory') restored = restored && elements.size >= 2 && behaviors.size >= 2;
+          if (m.id === 'two_sides_memory') restored = restored && elements.size >= 2 && behaviors.size >= 2 && perspectives.size >= 2;
           if (m.id === 'silent_witness') restored = restored && timings.size >= 2;
           if (m.id === 'world_remembers') restored = restored && elements.size >= 3 && shadows.size >= 2;
           if (restored) {
@@ -7808,6 +7818,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         return p.familiarity >= 4 ? lines[1] : lines[(p.familiarity + p.directMemories.length) % lines.length];
       }
       if (witness) {
+        if (witness.interpretation) return 'เขานิ่งไปเล็กน้อย ราวกับกำลังทบทวนเรื่อง ' + witness.interpretation + ' โดยไม่อธิบายว่าความคิดนั้นมาจากไหน';
         const tone = witness.evidence && witness.evidence.tone ? witness.evidence.tone : '';
         if (tone.includes('เมตตา')) return '“บางทีการดูแลใครสักคนโดยไม่ตัดสิน อาจทำให้คนที่เฝ้ามองกลับมาคิดถึง ' + personalLesson + ' ของตัวเอง”';
         if (tone.includes('กล้า')) return 'เขามองไปยังเส้นทางข้างหน้า “การกล้าก้าวออกไปของใครบางคน ทำให้ฉันเริ่มทบทวนเรื่อง ' + personalLesson + '”';
