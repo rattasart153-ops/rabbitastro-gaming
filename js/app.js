@@ -7694,6 +7694,14 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         if (!p.witnessMemories.some(x => x.key === record.key)) {
           p.witnessMemories.push(record);
           p.witnessMemories = p.witnessMemories.slice(-24);
+          const profileIndex = Math.max(0, Number(id.replace('enc_generated_', '')) - 1);
+          const profile = GENERATED_CHARACTER_CATALOG[profileIndex] || [];
+          const dilemma = String(profile[2] || '');
+          const lesson = String(profile[4] || '');
+          const resonates = (evidence.tone.includes('เมตตา') && /ดูแล|ความไว้ใจ|ความสัมพันธ์|ยอมรับ/.test(lesson))
+            || (evidence.tone.includes('กล้า') && /กลัว|ไม่กล้า|เปลี่ยน|เริ่ม/.test(dilemma + lesson))
+            || (evidence.tone.includes('ปัญญา') && /สำรวจ|จัดลำดับ|แยก|เข้าใจ/.test(lesson));
+          p.impression = Math.max(-10, Math.min(10, p.impression + (resonates ? 1 : 0)));
         }
       });
       moon.recordKeys.push(key);
@@ -7785,7 +7793,13 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       if (!p) return '';
       const direct = p.directMemories[p.directMemories.length - 1];
       const witness = p.witnessMemories[p.witnessMemories.length - 1];
+      const index = Math.max(0, Number(String(sceneId).replace('enc_generated_', '')) - 1);
+      const profile = GENERATED_CHARACTER_CATALOG[index] || [];
+      const personalLesson = profile[4] || 'การค่อยๆ เข้าใจตัวเอง';
       if (direct) {
+        if (p.impression < 0) {
+          return 'เขายังระมัดระวังอยู่บ้าง แต่ก็จำได้ว่าครั้งก่อนมูน่าเลือก ' + (p.latestMemory || 'รับฟังเขา') + ' ความรู้สึกครั้งนั้นยังไม่จางหายไปทั้งหมด';
+        }
         const lines = [
           'เขามองมูน่าอยู่นานกว่าครั้งก่อน ราวกับกำลังทบทวนว่าความรู้สึกคุ้นเคยนี้เริ่มต้นขึ้นเมื่อไร',
           '“ครั้งก่อนเธอไม่ได้รีบให้คำตอบ แต่ทำให้ฉันกล้าฟังตัวเองมากขึ้น”',
@@ -7794,12 +7808,11 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         return p.familiarity >= 4 ? lines[1] : lines[(p.familiarity + p.directMemories.length) % lines.length];
       }
       if (witness) {
-        const lines = [
-          '“บางครั้งการช่วยใครสักคนก็ทิ้งร่องรอยไว้ไกลกว่าที่คนลงมือทำจะรู้ตัวนะ”',
-          'เขาเงียบไปครู่หนึ่ง “โลกใบนี้มีเรื่องบางอย่างที่คนไม่ได้อยู่ตรงกลางเหตุการณ์ก็รับรู้ได้”',
-          '“ฉันเริ่มเชื่อแล้วว่า ความอ่อนโยนไม่ได้หายไปพร้อมกับช่วงเวลาที่มันเกิดขึ้น”'
-        ];
-        return lines[(p.witnessMemories.length + p.familiarity) % lines.length];
+        const tone = witness.evidence && witness.evidence.tone ? witness.evidence.tone : '';
+        if (tone.includes('เมตตา')) return '“บางทีการดูแลใครสักคนโดยไม่ตัดสิน อาจทำให้คนที่เฝ้ามองกลับมาคิดถึง ' + personalLesson + ' ของตัวเอง”';
+        if (tone.includes('กล้า')) return 'เขามองไปยังเส้นทางข้างหน้า “การกล้าก้าวออกไปของใครบางคน ทำให้ฉันเริ่มทบทวนเรื่อง ' + personalLesson + '”';
+        if (tone.includes('ปัญญา')) return '“บางครั้งการมองให้ลึกกว่าผิวหน้า ก็ทำให้เราเห็นเรื่อง ' + personalLesson + ' ในมุมที่ไม่เคยคิดมาก่อน”';
+        return '“ฉันเริ่มเชื่อแล้วว่า สิ่งที่คนทำในช่วงเวลาหนึ่งอาจยังส่งผลต่อใครอีกคน แม้ไม่มีใครพูดถึงมัน”';
       }
       return '';
     }
