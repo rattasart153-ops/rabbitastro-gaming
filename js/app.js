@@ -8183,6 +8183,92 @@ function makeUniqueJourneyChapterTitle() {
   state.usedChapterTitles = used;
   return title;
 }
+
+const MERCHANT_ITEM_RULES = {
+  tea: { buy: 18, sell: 9, prophecy: { empathy: 2, awareness: 1 }, challenge: -1 },
+  stardust: { buy: 22, sell: 11, prophecy: { wisdom: 2 }, challenge: 1 },
+  honey_bun: { buy: 20, sell: 10, prophecy: { spirit: 1, empathy: 1 }, challenge: -1 },
+  lantern_charm: { buy: 38, sell: 19, prophecy: { courage: 2, awareness: 1 }, challenge: 1 },
+  mirror_shard: { buy: 42, sell: 21, prophecy: { wisdom: 1, awareness: 2 }, challenge: 2 }
+};
+const MERCHANT_SCENE = {
+  chapter: 'เหตุการณ์พิเศษระหว่างทาง', badge: 'พ่อค้าพเนจร',
+  title: 'ร้านค้าริมทางใต้แสงจันทร์', location: 'จุดพักที่ไม่ปรากฏบนแผนที่',
+  mood: 'พ่อค้าพเนจรกำลังจัดเรียงสินค้าบนผ้ากำมะหยี่เก่า',
+  hint: 'บางสิ่งมีค่ามากกว่าราคาที่เขียนไว้',
+  paragraphs: [
+    'ระหว่างทาง มูน่าพบรถเข็นคันเล็กที่ไม่เคยเห็นมาก่อน เจ้าของร้านสวมหน้ากากลายจันทร์และทักทายราวกับรู้จักมูน่ามานาน',
+    '“เลือกดูได้ตามสบาย นักเดินทาง... ของบางชิ้นอาจเหมาะกับเจ้า มากกว่าที่เจ้าคิด”'
+  ], choices: []
+};
+function getShopChapter() {
+  return state.chapter6Completed ? Math.max(7, Number(state.journeyChapterNumber) || 7) : Math.max(1, Number(state.activeStoryChapter) || sceneChapterNumber(state.sceneId) || 1);
+}
+function makeMerchantVisit(nextScene) {
+  const chapter = getShopChapter();
+  const stock = Object.keys(MERCHANT_ITEM_RULES).slice().sort(() => Math.random() - 0.5).slice(0, 3);
+  state.merchantStock = stock;
+  state.merchantReturnScene = nextScene || 'journey_loop_start';
+  state.merchantVisits = (Number(state.merchantVisits) || 0) + 1;
+  state.merchantLastChapter = chapter;
+  state.sceneId = 'merchant_stall';
+  saveState();
+}
+function buildMerchantScene() {
+  const choices = (Array.isArray(state.merchantStock) ? state.merchantStock : []).map(itemId => {
+    const item = ITEMS_DB[itemId], rule = MERCHANT_ITEM_RULES[itemId];
+    return item && rule ? { label: 'ซื้อ ' + item.name + ' • ' + rule.buy + ' Moon', merchantTrade: { action: 'buy', itemId } } : null;
+  }).filter(Boolean);
+  [...new Set(state.inventory || [])].filter(id => MERCHANT_ITEM_RULES[id]).forEach(itemId => {
+    const item = ITEMS_DB[itemId], rule = MERCHANT_ITEM_RULES[itemId];
+    choices.push({ label: 'ขาย ' + item.name + ' • รับ ' + rule.sell + ' Moon', merchantTrade: { action: 'sell', itemId } });
+  });
+  choices.push({ label: 'กล่าวลาและออกเดินทางต่อ', merchantTrade: { action: 'leave' } });
+  return { ...MERCHANT_SCENE, choices };
+}
+function applyMerchantInfluence(itemId, action) {
+  const rule = MERCHANT_ITEM_RULES[itemId];
+  if (!rule) return;
+  if (!state.shopProphecyBias || typeof state.shopProphecyBias !== 'object') state.shopProphecyBias = { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 };
+  const direction = action === 'buy' ? 1 : -1;
+  Object.entries(rule.prophecy || {}).forEach(([key, value]) => {
+    state.shopProphecyBias[key] = Math.max(-8, Math.min(8, (Number(state.shopProphecyBias[key]) || 0) + direction * value));
+  });
+  state.challengeShift = Math.max(-3, Math.min(3, (Number(state.challengeShift) || 0) + direction * rule.challenge));
+}
+function removeInventoryItem(itemId) {
+  const index = (state.inventory || []).indexOf(itemId);
+  if (index < 0) return false;
+  state.inventory.splice(index, 1);
+  return true;
+}
+function handleMerchantTrade(choice) {
+  const trade = choice && choice.merchantTrade;
+  if (!trade) return false;
+  if (trade.action === 'leave') {
+    state.sceneId = state.merchantReturnScene || 'journey_loop_start';
+    state.merchantReturnScene = null; state.merchantStock = [];
+    saveState(); renderAll(); return true;
+  }
+  const item = ITEMS_DB[trade.itemId], rule = MERCHANT_ITEM_RULES[trade.itemId];
+  if (!item || !rule) return true;
+  if (trade.action === 'buy') {
+    if ((Number(state.moonBalance) || 0) < rule.buy) { AudioEngine.warn(); showToast('Moon ยังไม่พอสำหรับการแลกเปลี่ยนครั้งนี้'); return true; }
+    if (!item.stackable && state.inventory.includes(trade.itemId)) { showToast('มูน่ามีสิ่งนี้อยู่แล้ว'); return true; }
+    state.moonBalance -= rule.buy;
+    addInventoryItem(trade.itemId); applyMerchantInfluence(trade.itemId, 'buy');
+    state.logs.push({ type: 'system', text: 'มูน่าแลกเปลี่ยน ' + item.name + ' กับพ่อค้าพเนจร' });
+    showToast('แลกเปลี่ยนสำเร็จ');
+  } else if (trade.action === 'sell') {
+    if (!removeInventoryItem(trade.itemId)) return true;
+    state.moonBalance = Math.max(0, Number(state.moonBalance) || 0) + rule.sell;
+    applyMerchantInfluence(trade.itemId, 'sell');
+    state.logs.push({ type: 'system', text: 'มูน่าแลกเปลี่ยนสิ่งของหนึ่งชิ้นกับพ่อค้าพเนจร' });
+    showToast('แลกเปลี่ยนสำเร็จ');
+  }
+  saveState(); renderAll(); return true;
+}
+
 function queueNextRandomEncounter(nextScene) {
   if (isRandomCycleComplete()) {
     state.sceneId = 'elder_truth_finale';
@@ -8191,6 +8277,9 @@ function queueNextRandomEncounter(nextScene) {
     return;
   }
   const candidates = [];
+  const chapterNow = getShopChapter();
+  const shopEligible = Number(state.merchantLastChapter || 0) !== chapterNow && Math.random() < Math.min(0.32, 0.12 + chapterNow * 0.02);
+  if (shopEligible) candidates.push({ kind: 'merchant', id: 'merchant_stall' });
   Object.keys(RANDOM_ENCOUNTERS).forEach(id => {
     if (!(state.seenEncounters || []).includes(id)) candidates.push({ kind: 'encounter', id });
   });
@@ -8203,6 +8292,7 @@ function queueNextRandomEncounter(nextScene) {
     return;
   }
   const picked = candidates[Math.floor(Math.random() * candidates.length)];
+  if (picked.kind === 'merchant') { makeMerchantVisit(nextScene); return; }
   if (picked.kind === 'encounter') {
     state.seenEncounters.push(picked.id);
     recordSeenEventInHistory('encounter', picked.id);
@@ -8276,7 +8366,7 @@ function advanceToMainScene(nextId) {
         pendingRandomCycleKind: null,
         stepsTraveled: 0,
         selfAwareness: 1,
-        characterExp: 0, characterLevel: 1, moonBalance: 0, sideQuests: null, sideQuestHistory: [], mysteryReveals: {},
+        characterExp: 0, characterLevel: 1, moonBalance: 0, shopProphecyBias: { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 }, challengeShift: 0, merchantVisits: 0, merchantLastChapter: 0, merchantStock: [], merchantReturnScene: null, sideQuests: null, sideQuestHistory: [], mysteryReveals: {},
         dailyQuotaDate: localDateKey(), chaptersPlayedToday: 0, dailyCurrentChapter: 0,
         dailyLockedNextScene: null, lastPlayedDate: null, loginStreak: 0,
         lastCompletedDate: null, streakCycleId: 0, streakRewardClaims: [],
@@ -8326,6 +8416,12 @@ function advanceToMainScene(nextId) {
         if (typeof parsed.characterExp !== 'number') parsed.characterExp = 0;
         if (typeof parsed.characterLevel !== 'number') parsed.characterLevel = 1;
         if (typeof parsed.moonBalance !== 'number' || !Number.isFinite(parsed.moonBalance)) parsed.moonBalance = 0;
+        if (!parsed.shopProphecyBias || typeof parsed.shopProphecyBias !== 'object') parsed.shopProphecyBias = { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 };
+        if (typeof parsed.challengeShift !== 'number') parsed.challengeShift = 0;
+        if (typeof parsed.merchantVisits !== 'number') parsed.merchantVisits = 0;
+        if (typeof parsed.merchantLastChapter !== 'number') parsed.merchantLastChapter = 0;
+        if (!Array.isArray(parsed.merchantStock)) parsed.merchantStock = [];
+        if (parsed.merchantReturnScene === undefined) parsed.merchantReturnScene = null;
         if (!Array.isArray(parsed.sideQuestHistory)) parsed.sideQuestHistory = [];
         if (!parsed.sideQuests || typeof parsed.sideQuests !== 'object') parsed.sideQuests = null;
         if (!parsed.mysteryReveals || typeof parsed.mysteryReveals !== 'object') parsed.mysteryReveals = {};
@@ -8624,10 +8720,17 @@ function advanceToMainScene(nextId) {
     }
 
     function analyzeRabbitNumber(st) {
-      const { sp, star, aw, spiritTier, starTier, awarenessTier } = getGaugeTiers(st);
-      const w = st.wisdom || 0;
-      const e = st.empathy || 0;
-      const c = st.courage || 0;
+      const gauge = getGaugeTiers(st);
+      const bias = st.shopProphecyBias || {};
+      const sp = Math.max(0, Math.min(st.maxSpirit || 100, gauge.sp + (Number(bias.spirit) || 0)));
+      const star = gauge.star;
+      const aw = Math.max(1, Math.min(10, gauge.aw + (Number(bias.awareness) || 0)));
+      const spiritTier = sp >= 70 ? 'สูง' : sp >= 35 ? 'ปานกลาง' : 'ต่ำ';
+      const starTier = gauge.starTier;
+      const awarenessTier = aw >= 8 ? 'ลึกซึ้ง' : aw >= 4 ? 'ปานกลาง' : 'เริ่มต้น';
+      const w = (st.wisdom || 0) + (Number(bias.wisdom) || 0);
+      const e = (st.empathy || 0) + (Number(bias.empathy) || 0);
+      const c = (st.courage || 0) + (Number(bias.courage) || 0);
 
       let num = 1;
       let reason = '';
@@ -9036,7 +9139,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         document.getElementById('btn-copy-profile').addEventListener('click', copyReflectionSummary);
         document.getElementById('btn-play-again').addEventListener('click', resetGame);
       } else {
-        const scene = SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId];
+        const scene = state.sceneId === 'merchant_stall' ? buildMerchantScene() : (SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId]);
         document.getElementById('header-chapter').textContent = state.journeyChapterNumber >= 7 && state.currentChapterTitle ? state.currentChapterTitle : scene.chapter;
         document.getElementById('scene-badge').textContent = scene.badge;
         document.getElementById('scene-title').textContent = scene.title;
@@ -9109,6 +9212,11 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       if (state.sceneId === 'daily_rest') { showToast('วันนี้ครบ 2 บทแล้ว กลับมาเล่นต่อได้ในวันพรุ่งนี้'); return; }
       const isRandomEnc = Boolean(RANDOM_ENCOUNTERS[state.sceneId]);
       const isWorldEvent = Boolean(RANDOM_WORLD_EVENTS[state.sceneId]);
+      if (state.sceneId === 'merchant_stall') {
+        const merchantChoice = buildMerchantScene().choices[idx];
+        if (merchantChoice) handleMerchantTrade(merchantChoice);
+        return;
+      }
       const scene = SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId];
       const ch = scene && scene.choices[idx];
       if (!ch) return;
@@ -9140,7 +9248,8 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         const statVal = state[ch.check.stat] || 0;
         const skillBonus = astroCheckBonus(ch.check.stat);
         const total = statVal + roll + skillBonus;
-        const passed = total >= ch.check.target;
+        const hiddenTarget = Math.max(2, Math.min(12, ch.check.target + (Number(state.challengeShift) || 0)));
+        const passed = total >= hiddenTarget;
         state.logs.push({
           type: 'roll',
           text: `${passed ? '✨ จังหวะนี้เป็นใจให้มูน่า' : '🌙 ครั้งนี้ยังไม่เป็นอย่างหวัง'} ${passed ? ch.check.successMsg : ch.check.failMsg}`
