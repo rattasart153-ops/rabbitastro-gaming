@@ -8204,6 +8204,9 @@ const MERCHANT_SCENE = {
 function getShopChapter() {
   return state.chapter6Completed ? Math.max(7, Number(state.journeyChapterNumber) || 7) : Math.max(1, Number(state.activeStoryChapter) || sceneChapterNumber(state.sceneId) || 1);
 }
+function randomMerchantInterval() {
+  return 4 + Math.floor(Math.random() * 3);
+}
 function makeMerchantVisit(nextScene) {
   const chapter = getShopChapter();
   const stock = Object.keys(MERCHANT_ITEM_RULES).slice().sort(() => Math.random() - 0.5).slice(0, 3);
@@ -8211,6 +8214,7 @@ function makeMerchantVisit(nextScene) {
   state.merchantReturnScene = nextScene || 'journey_loop_start';
   state.merchantVisits = (Number(state.merchantVisits) || 0) + 1;
   state.merchantLastChapter = chapter;
+  state.merchantNextChapter = chapter + randomMerchantInterval();
   state.sceneId = 'merchant_stall';
   saveState();
 }
@@ -8279,7 +8283,8 @@ function queueNextRandomEncounter(nextScene) {
   }
   const candidates = [];
   const chapterNow = getShopChapter();
-  const shopEligible = Number(state.merchantLastChapter || 0) !== chapterNow && Math.random() < Math.min(0.32, 0.12 + chapterNow * 0.02);
+  const merchantDueChapter = Math.max(1, Number(state.merchantNextChapter) || (Number(state.merchantLastChapter || 0) + randomMerchantInterval()));
+  const shopEligible = chapterNow >= merchantDueChapter && Number(state.merchantLastChapter || 0) !== chapterNow;
   if (shopEligible) { makeMerchantVisit(nextScene); return; }
   Object.keys(RANDOM_ENCOUNTERS).forEach(id => {
     if (!(state.seenEncounters || []).includes(id)) candidates.push({ kind: 'encounter', id });
@@ -8366,7 +8371,7 @@ function advanceToMainScene(nextId) {
         pendingRandomCycleKind: null,
         stepsTraveled: 0,
         selfAwareness: 1,
-        characterExp: 0, characterLevel: 1, moonBalance: 0, shopProphecyBias: { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 }, challengeShift: 0, merchantVisits: 0, merchantLastChapter: 0, merchantStock: [], merchantReturnScene: null, sideQuests: null, sideQuestHistory: [], mysteryReveals: {},
+        characterExp: 0, characterLevel: 1, moonBalance: 0, shopProphecyBias: { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 }, challengeShift: 0, merchantVisits: 0, merchantLastChapter: 0, merchantNextChapter: 4 + Math.floor(Math.random() * 3), merchantStock: [], merchantReturnScene: null, sideQuests: null, sideQuestHistory: [], mysteryReveals: {},
         dailyQuotaDate: localDateKey(), chaptersPlayedToday: 0, dailyCurrentChapter: 0,
         dailyLockedNextScene: null, lastPlayedDate: null, loginStreak: 0,
         lastCompletedDate: null, streakCycleId: 0, streakRewardClaims: [],
@@ -8420,6 +8425,11 @@ function advanceToMainScene(nextId) {
         if (typeof parsed.challengeShift !== 'number') parsed.challengeShift = 0;
         if (typeof parsed.merchantVisits !== 'number') parsed.merchantVisits = 0;
         if (typeof parsed.merchantLastChapter !== 'number') parsed.merchantLastChapter = 0;
+        if (typeof parsed.merchantNextChapter !== 'number' || parsed.merchantNextChapter < 1) {
+          const savedChapter = parsed.chapter6Completed ? Math.max(7, Number(parsed.journeyChapterNumber) || 7) : Math.max(1, Number(parsed.activeStoryChapter) || 1);
+          const intervalBase = parsed.merchantLastChapter > 0 ? parsed.merchantLastChapter : savedChapter;
+          parsed.merchantNextChapter = intervalBase + 4 + Math.floor(Math.random() * 3);
+        }
         if (!Array.isArray(parsed.merchantStock)) parsed.merchantStock = [];
         if (parsed.merchantReturnScene === undefined) parsed.merchantReturnScene = null;
         if (!Array.isArray(parsed.sideQuestHistory)) parsed.sideQuestHistory = [];
