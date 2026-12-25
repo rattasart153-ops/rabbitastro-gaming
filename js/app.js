@@ -8217,7 +8217,8 @@ function makeMerchantVisit(nextScene) {
 function buildMerchantScene() {
   const choices = (Array.isArray(state.merchantStock) ? state.merchantStock : []).map(itemId => {
     const item = ITEMS_DB[itemId], rule = MERCHANT_ITEM_RULES[itemId];
-    return item && rule ? { label: 'ซื้อ ' + item.name + ' • ' + rule.buy + ' Moon', merchantTrade: { action: 'buy', itemId } } : null;
+    if (!item || !rule || (!item.stackable && state.inventory.includes(itemId))) return null;
+    return { label: 'ซื้อ ' + item.name + ' • ' + rule.buy + ' Moon', merchantTrade: { action: 'buy', itemId } };
   }).filter(Boolean);
   [...new Set(state.inventory || [])].filter(id => MERCHANT_ITEM_RULES[id]).forEach(itemId => {
     const item = ITEMS_DB[itemId], rule = MERCHANT_ITEM_RULES[itemId];
