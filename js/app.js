@@ -198,6 +198,7 @@
       const itemId = pool[Math.floor(Math.random() * pool.length)];
       if (!addInventoryItem(itemId)) return null;
       const item = ITEMS_DB[itemId];
+      progressSideQuests('item');
       state.logs.push({ type: 'system', text: '🎁 จากเหตุการณ์' + (scene?.title ? ' «' + scene.title + '»' : '') + ' มูน่าได้รับ ' + item.name + ' แบบสุ่มตามเรื่องราว' });
       showToast('มูน่าได้รับ ' + item.name + ' แล้ว');
       return itemId;
@@ -8035,6 +8036,81 @@ function dateKeyOffset(key,offset){const d=new Date(key+'T12:00:00');d.setDate(d
 function sceneChapterNumber(sceneId){const scene=SCENES[sceneId];if(!scene)return 0;const m=String(scene.chapter||'').match(/บทที่\s*(\d+)/);return m?Number(m[1]):0;}
 function addCharacterExp(amount,reason){const gain=Math.max(0,Math.floor(Number(amount)||0));if(!gain)return;state.characterExp=(state.characterExp||0)+gain;let leveled=false;while(state.characterExp>=100+((state.characterLevel||1)-1)*50){state.characterExp-=100+((state.characterLevel||1)-1)*50;state.characterLevel=(state.characterLevel||1)+1;leveled=true;if(state.characterLevel%2===0){const a=astroData();a.bonusPoints=(a.bonusPoints||0)+1;state.logs.push({type:'system',text:'เลื่อนระดับตัวละคร! ได้รับ Skill Point พิเศษ 1 แต้ม'});}}state.logs.push({type:'system',text:'ได้รับประสบการณ์จากการเดินทาง'+(reason?' • '+reason:'')});showToast(leveled?'มูน่าเติบโตขึ้นอีกระดับแล้ว':'ได้รับประสบการณ์จากการเดินทาง');}
 
+
+const SIDE_QUEST_TEMPLATES = [
+  { type: 'event', title: 'ตามรอยเหตุการณ์ลึกลับ', detail: 'ตัดสินใจในเหตุการณ์สุ่มให้ครบ 2 ครั้ง', target: 2 },
+  { type: 'decision', title: 'บันทึกการตัดสินใจ', detail: 'เลือกเส้นทางระหว่างการเดินทางให้ครบ 4 ครั้ง', target: 4 },
+  { type: 'item', title: 'รวบรวมสิ่งของจากการเดินทาง', detail: 'ได้รับไอเทมจากเหตุการณ์ให้ครบ 2 ชิ้น', target: 2 }
+];
+function getQuestChapter() {
+  return state.chapter6Completed
+    ? Math.max(7, Number(state.journeyChapterNumber) || 7)
+    : Math.max(1, Number(state.activeStoryChapter) || sceneChapterNumber(state.sceneId) || 1);
+}
+function ensureSideQuests() {
+  const chapter = getQuestChapter();
+  if (!state.sideQuests || Number(state.sideQuests.chapter) !== chapter || !Array.isArray(state.sideQuests.missions)) {
+    if (state.sideQuests && Array.isArray(state.sideQuests.missions)) {
+      if (!Array.isArray(state.sideQuestHistory)) state.sideQuestHistory = [];
+      state.sideQuestHistory.push({
+        chapter: state.sideQuests.chapter,
+        completed: state.sideQuests.missions.filter(m => m.completed).length,
+        total: state.sideQuests.missions.length
+      });
+      state.sideQuestHistory = state.sideQuestHistory.slice(-30);
+    }
+    state.sideQuests = {
+      chapter,
+      missions: SIDE_QUEST_TEMPLATES.map((template, index) => ({
+        id: 'chapter_' + chapter + '_side_' + index,
+        type: template.type,
+        title: template.title,
+        detail: template.detail,
+        target: template.target,
+        progress: 0,
+        completed: false,
+        rewardMoon: 15 + chapter * 5,
+        rewardExp: 30 + chapter * 10
+      }))
+    };
+    saveState();
+  }
+  return state.sideQuests;
+}
+function completeSideQuest(mission) {
+  if (!mission || mission.completed) return;
+  mission.progress = mission.target;
+  mission.completed = true;
+  const moon = Math.max(0, Math.floor(Number(mission.rewardMoon) || 0));
+  state.moonBalance = Math.max(0, Number(state.moonBalance) || 0) + moon;
+  addCharacterExp(mission.rewardExp, 'ภารกิจเสริม: ' + mission.title);
+  state.logs.push({ type: 'system', text: 'ภารกิจเสริมสำเร็จ: ' + mission.title + ' • Moon +' + moon + ' • EXP +' + mission.rewardExp });
+  showToast('ภารกิจสำเร็จ! Moon +' + moon + ' • EXP +' + mission.rewardExp);
+}
+function progressSideQuests(type, amount = 1) {
+  const board = ensureSideQuests();
+  let changed = false;
+  board.missions.forEach(mission => {
+    if (mission.type !== type || mission.completed) return;
+    mission.progress = Math.min(mission.target, (Number(mission.progress) || 0) + amount);
+    changed = true;
+    if (mission.progress >= mission.target) completeSideQuest(mission);
+  });
+  if (changed) saveState();
+}
+function renderSideQuestBoard() {
+  const board = ensureSideQuests();
+  const missions = board.missions.map(mission => {
+    const pct = Math.min(100, Math.round((mission.progress / mission.target) * 100));
+    return '<div class="rounded-lg border ' + (mission.completed ? 'border-emerald-300/30 bg-emerald-400/5' : 'border-indigo-300/20 bg-slate-950/50') + ' p-2.5">' +
+      '<div class="flex items-start justify-between gap-2"><b class="text-[11px] text-indigo-50">' + mission.title + '</b><span class="text-[9px] ' + (mission.completed ? 'text-emerald-200' : 'text-amber-200') + '">' + (mission.completed ? 'สำเร็จแล้ว' : mission.progress + '/' + mission.target) + '</span></div>' +
+      '<p class="mt-1 text-[10px] text-indigo-200/70">' + mission.detail + '</p>' +
+      '<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800"><div class="h-full rounded-full ' + (mission.completed ? 'bg-emerald-300' : 'bg-fuchsia-300') + '" style="width:' + pct + '%"></div></div>' +
+      '<p class="mt-1.5 text-[9px] text-amber-100/80">รางวัล: Moon ' + mission.rewardMoon + ' • EXP ' + mission.rewardExp + '</p></div>';
+  }).join('');
+  return '<section class="mt-4 rounded-xl border border-amber-300/25 bg-amber-950/20 p-3"><div class="mb-2 flex items-center justify-between gap-2"><b class="text-xs text-amber-200">ภารกิจเสริม • บทที่ ' + board.chapter + '</b><span class="text-[9px] text-indigo-200/70">ไม่บังคับ • รับรางวัลอัตโนมัติ</span></div><div class="space-y-2">' + missions + '</div></section>';
+}
+
 function grantStreakMilestoneReward() {
   const milestones = [1, 3, 5, 7, 14, 30];
   const streak = Number(state.loginStreak || 0);
@@ -8200,7 +8276,7 @@ function advanceToMainScene(nextId) {
         pendingRandomCycleKind: null,
         stepsTraveled: 0,
         selfAwareness: 1,
-        characterExp: 0, characterLevel: 1,
+        characterExp: 0, characterLevel: 1, moonBalance: 0, sideQuests: null, sideQuestHistory: [], mysteryReveals: {},
         dailyQuotaDate: localDateKey(), chaptersPlayedToday: 0, dailyCurrentChapter: 0,
         dailyLockedNextScene: null, lastPlayedDate: null, loginStreak: 0,
         lastCompletedDate: null, streakCycleId: 0, streakRewardClaims: [],
@@ -8249,6 +8325,10 @@ function advanceToMainScene(nextId) {
         if (typeof parsed.usedItemsCount !== 'number') parsed.usedItemsCount = 0;
         if (typeof parsed.characterExp !== 'number') parsed.characterExp = 0;
         if (typeof parsed.characterLevel !== 'number') parsed.characterLevel = 1;
+        if (typeof parsed.moonBalance !== 'number' || !Number.isFinite(parsed.moonBalance)) parsed.moonBalance = 0;
+        if (!Array.isArray(parsed.sideQuestHistory)) parsed.sideQuestHistory = [];
+        if (!parsed.sideQuests || typeof parsed.sideQuests !== 'object') parsed.sideQuests = null;
+        if (!parsed.mysteryReveals || typeof parsed.mysteryReveals !== 'object') parsed.mysteryReveals = {};
         if (typeof parsed.chaptersPlayedToday !== 'number') parsed.chaptersPlayedToday = 1;
         if (typeof parsed.dailyCurrentChapter !== 'number') parsed.dailyCurrentChapter = 1;
         if (parsed.dailyLockedNextScene === undefined) parsed.dailyLockedNextScene = null;
@@ -8820,6 +8900,11 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
     function renderAll() {
       refreshDailyProgress();
       renderTimeTheme();
+      ensureSideQuests();
+      const moonEl = document.getElementById('stat-moon-text');
+      const expEl = document.getElementById('stat-exp-text');
+      if (moonEl) moonEl.textContent = Math.max(0, Number(state.moonBalance) || 0);
+      if (expEl) expEl.textContent = 'Lv.' + (state.characterLevel || 1) + ' • ' + (state.characterExp || 0) + ' EXP';
       const lv = deviceProfile.moonaLevel || 1;
       const plays = deviceProfile.playCount || 1;
       const lvTitle = getDeviceSelfLevelTitle(lv);
@@ -8971,7 +9056,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         const memoryDialogue = getMoonMemoryDialogue(state.sceneId);
         const lostMemoryDialogue = consumeLostMemoryNarrative();
         const memoryStory = [memoryDialogue, lostMemoryDialogue].filter(Boolean).map(p => '<p class="text-purple-100/90 italic animate-entry">' + formatMarkdownText(p) + '</p>').join('');
-        const sceneBody = scene.paragraphs.map(p => '<p class="text-indigo-50 animate-entry">' + formatMarkdownText(p) + '</p>').join('') + memoryStory + getStoryMystery(state.sceneId, scene);
+        const sceneBody = scene.paragraphs.map(p => '<p class="text-indigo-50 animate-entry">' + formatMarkdownText(p) + '</p>').join('') + memoryStory + getStoryMystery(state.sceneId, scene) + getRandomEventMystery(state.sceneId, scene) + renderSideQuestBoard();
         logEl.innerHTML = `
           <div class="space-y-2 pb-3 border-b border-white/10">${recentHistory}</div>
           <div class="space-y-3 pt-2">${sceneBody}</div>
@@ -9041,6 +9126,8 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         return;
       }
 
+      progressSideQuests('decision');
+      if (isRandomEnc || isWorldEvent) progressSideQuests('event');
       recordNarrativeMemory(state.sceneId, scene, ch, isRandomEnc, isWorldEvent);
 
       if (ch.costStar) {
@@ -9571,6 +9658,42 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       { id: 'shadow_integration', name: 'ผสานด้านเงา', path: 'shadowWalker', tier: 2, maxLevel: 3, costPerLevel: 1, requires: [{ id: 'shadowWalker', level: 2 }], stat: 'courage', bonus: 1, condition: 'awareness5Empathy7', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness 5 และเมตตา 7 ขึ้นไป' },
       { id: 'eclipse_guardian', name: 'ผู้พิทักษ์คราส', path: 'shadowWalker', tier: 3, maxLevel: 3, costPerLevel: 2, requires: [{ id: 'shadow_integration', level: 2 }], stat: 'courage', bonus: 1, condition: 'awareness7', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness อย่างน้อย 7' }
     ];    const STORY_MYSTERY = JSON.parse(`{"1":{"whisper":"เสียงกระซิบจากแนวสนเรียกชื่อมูน่าด้วยน้ำเสียงของปู่โหรา ทั้งที่ไม่มีใครอยู่ตรงนั้น เมื่อหันกลับไป รอยเท้าคู่หนึ่งกลับหันปลายเท้าเข้าหาป่า","clue":"ใต้เปลือกสนมีตราพระจันทร์เสี้ยวซ้อนกันสามชั้น พร้อมข้อความว่า ครั้งนี้อย่าเชื่อแผนที่","shadow":"ในแอ่งน้ำ มูน่าเห็นเงาของตัวเองยืนอยู่ข้างหลัง ทั้งที่ตัวจริงยืนอยู่เพียงลำพัง"},"2":{"whisper":"นาฬิกาทุกเรือนในตลาดเดินไม่ตรงกัน แต่จะหยุดพร้อมกันเมื่อมูน่าเอ่ยชื่อปู่โหรา พ่อค้าบางคนรีบหลบสายตาเหมือนเคยพบเธอมาแล้ว","clue":"บัญชีเก่าบันทึกชื่อมูน่าไว้ก่อนวันที่เธอเกิดหลายสิบปี พร้อมลายมือปู่โหราว่า อย่าให้เธอเห็นฉบับเต็ม","shadow":"เสียงระฆังดังขึ้นจากหอนาฬิกาที่ไม่มีระฆัง"},"3":{"whisper":"ผิวน้ำสะท้อนท้องฟ้าที่ไม่มีดาว แต่กลุ่มดาวรูปกระต่ายกลับปรากฏในน้ำ ทั้งที่บนฟ้าจริงไม่มีอยู่","clue":"เงาสะท้อนขยับช้ากว่ามูน่าหนึ่งจังหวะ และริมฝีปากของมันพูดว่า อย่าตามหาปู่ จงตามหาคนที่ปู่พยายามลืม","shadow":"เสียงจากถ้ำเป็นเสียงของมูน่าเอง แต่พูดถึงเหตุการณ์ที่เธอยังไม่เคยพบ"},"4":{"whisper":"บันทึกการเดินทางของปู่โหราหลายฉบับจบลงด้วยประโยคเดียวกัน แม้วันที่จะต่างกันราวกับเขาเขียนมันซ้ำมาหลายชีวิต","clue":"หน้าสุดท้ายมีลายเซ็นของมูน่าอยู่ใต้คำว่า ผู้เริ่มต้นรอบถัดไป","shadow":"ภาพกระต่ายสองตัวบนเพดานถือเข็มทิศและเศษกระจก ใบหน้าของทั้งคู่ถูกขูดออก"},"5":{"whisper":"เสียงสะท้อนเรียกมูน่าว่า ผู้กลับมา ไม่ใช่ ผู้มาเยือน ประตูทั้งสามบานเผยภาพสถานที่เดียวกันแต่คนละช่วงเวลา","clue":"ผลึกดาราไม่ได้เก็บคำทำนายอนาคต แต่มันเก็บความทรงจำของผู้ที่เคยเลือกเส้นทางนี้มาก่อน และหนึ่งในเสียงนั้นเป็นเสียงของมูน่า","shadow":"บนผนังมีรอยขีดนับจำนวนรอบที่ผ่านไป ตัวเลขถูกลบซ้ำจนอ่านไม่ออก"}} `);
+
+function getMysteryChapterNumber(sceneId) {
+  if (state.chapter6Completed) return Math.max(7, Number(state.journeyChapterNumber) || 7);
+  return Math.max(1, Number(state.activeStoryChapter) || sceneChapterNumber(sceneId) || 1);
+}
+const RANDOM_MYSTERY_LINES = {
+  1: ['มีใครบางคนทิ้งรอยสัญลักษณ์ไว้ก่อนมูน่าจะมาถึง', 'เสียงรอบตัวเงียบลงชั่วครู่ ราวกับโลกกำลังรอฟังคำตอบ'],
+  2: ['ร่องรอยนี้ดูเหมือนถูกสร้างขึ้นเพื่อให้มูน่าพบโดยเฉพาะ', 'สิ่งของชิ้นหนึ่งหันไปทางเดียวกับเข็มทิศ ทั้งที่ไม่มีลม'],
+  3: ['คำบอกเล่าของพยานสองคนขัดแย้งกัน ทั้งคู่กลับจำรายละเอียดเดียวกันได้', 'เงาที่ทอดอยู่บนพื้นไม่ตรงกับตำแหน่งของแสง'],
+  4: ['มีบันทึกเหตุการณ์นี้อยู่ก่อนวันที่มันจะเกิดขึ้น', 'ชื่อของมูน่าปรากฏในหลักฐาน แต่ลายมือไม่ใช่ของปู่โหรา'],
+  5: ['ร่องรอยชิ้นใหม่เชื่อมโยงกับเหตุการณ์ที่มูน่าเคยพบแล้ว', 'บางคนจำมูน่าได้ ทั้งที่เธอยืนยันว่าไม่เคยมาที่นี่'],
+  6: ['ความทรงจำของสถานที่นี้เปลี่ยนไปทุกครั้งที่มูน่าหันกลับมา', 'หลักฐานชิ้นหนึ่งบอกว่ามีคนกำลังแก้ไขเรื่องราวจากเบื้องหลัง'],
+  7: ['เสียงกระซิบเรียกมูน่าว่า ผู้กลับมา และหยุดทันทีเมื่อเธอหันไป', 'เหตุการณ์นี้มีร่องรอยของการเดินทางรอบก่อนซ่อนอยู่'],
+  8: ['บันทึกหลายฉบับเล่าถึงเหตุการณ์เดียวกัน แต่ไม่มีฉบับใดตรงกับความจริงทั้งหมด', 'มีใครบางคนพยายามลบชื่อหนึ่งออกจากความทรงจำของทุกคน'],
+  9: ['ร่องรอยชี้ว่าผู้เฝ้ามองอาจเป็นคนที่มูน่าไว้ใจ', 'สิ่งที่มูน่าจำได้กับสิ่งที่โลกบันทึกไว้เริ่มไม่ตรงกัน'],
+  10: ['หลักฐานทั้งหมดชี้กลับมาที่การตัดสินใจของมูน่าในอดีตที่เธอจำไม่ได้', 'อาจไม่ใช่ปู่โหราที่หายไป แต่อาจเป็นความทรงจำของใครบางคนที่ถูกซ่อนไว้']
+};
+function getRandomEventMystery(sceneId, scene) {
+  if (!RANDOM_ENCOUNTERS[sceneId] && !RANDOM_WORLD_EVENTS[sceneId]) return '';
+  const chapter = getMysteryChapterNumber(sceneId);
+  const tier = Math.min(10, chapter);
+  if (!state.mysteryReveals || typeof state.mysteryReveals !== 'object') state.mysteryReveals = {};
+  const key = sceneId + ':ch' + chapter;
+  if (!Object.prototype.hasOwnProperty.call(state.mysteryReveals, key)) {
+    const lines = RANDOM_MYSTERY_LINES[tier] || RANDOM_MYSTERY_LINES[10];
+    const chance = Math.min(0.92, 0.18 + chapter * 0.065);
+    const hasDeepClue = Math.random() < chance;
+    const clue = lines[Math.floor(Math.random() * lines.length)];
+    state.mysteryReveals[key] = { clue: hasDeepClue ? clue : '', chapter, tier };
+    saveState();
+  }
+  const reveal = state.mysteryReveals[key];
+  const title = scene && scene.title ? ' • ' + scene.title : '';
+  return '<section class="mt-3 rounded-xl border border-fuchsia-300/25 bg-fuchsia-950/35 p-3 text-xs leading-relaxed"><div class="flex items-center justify-between gap-2"><b class="text-fuchsia-200">◈ เงื่อนงำที่ซ่อนอยู่' + title + '</b><span class="shrink-0 rounded-full bg-fuchsia-300/10 px-2 py-0.5 text-[9px] text-fuchsia-100">Mystery ' + tier + '/10</span></div><p class="mt-2 text-purple-100/90">ยิ่งเดินทางลึก ความผิดปกติของเหตุการณ์ยิ่งชัดขึ้น...</p>' + (reveal.clue ? '<p class="mt-2 border-l-2 border-fuchsia-300/50 pl-2 text-fuchsia-100">ร่องรอยที่พบ: ' + reveal.clue + '</p>' : '<p class="mt-2 text-indigo-200/70 italic">ครั้งนี้ยังไม่มีหลักฐานชัดเจน มีเพียงความรู้สึกว่าบางอย่างไม่ปกติ</p>') + '</section>';
+}
+
 function getStoryMystery(sceneId, scene) {
   // เปิดเผยเบาะแสเฉพาะฉากที่เนื้อเรื่องกำหนดไว้เท่านั้น
   const revealScenes = {
