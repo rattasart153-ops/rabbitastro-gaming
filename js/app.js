@@ -110,6 +110,7 @@
         type: 'consumable',
         icon: 'cup-soda',
         desc: 'ชาสมุนไพรฟีลคาเฟ่ฮีลใจ กดดื่มปุ๊บเติมแบตใจ +25 และพลังดาว +2 ระดับทันที',
+        stackable: true,
         effect: { spirit: 25, starlight: 2 }
       },
       stardust: {
@@ -118,6 +119,7 @@
         type: 'consumable',
         icon: 'sparkles',
         desc: 'กากเพชรจากทางช้างเผือก สายมูต้องพกติดตัว กดใช้เติมพลังดาว +4 ระดับแบบด่วนๆ',
+        stackable: true,
         effect: { starlight: 4 }
       },
       lantern_charm: {
@@ -133,6 +135,7 @@
         type: 'consumable',
         icon: 'cookie',
         desc: 'ขนมอบร้อนๆ จากคุณหมีเจ้าของร้านดังตลาดแสงดาว กินแล้วแบตใจเด้ง +30',
+        stackable: true,
         effect: { spirit: 30 }
       },
       mirror_shard: {
@@ -141,8 +144,64 @@
         type: 'relic',
         icon: 'gem',
         desc: 'กระจก No Filter ที่สะท้อนทั้งสกิลตัวตึงและความกลัวของมูน่าแบบเรียลๆ'
+      },
+      oracle_text_fragment: {
+        id: 'oracle_text_fragment',
+        name: 'เศษชิ้นส่วนตำราโหร',
+        type: 'relic',
+        icon: 'book-open',
+        stackable: true,
+        desc: 'ชิ้นส่วนจากตำราโหรโบราณ จะได้รับเมื่อมูน่าผ่านการเดินทางครบทุก 6 บท'
       }
     };
+
+    function addInventoryItem(itemId) {
+      const item = ITEMS_DB[itemId];
+      if (!item || !Array.isArray(state.inventory)) return false;
+      if (!item.stackable && state.inventory.includes(itemId)) return false;
+      state.inventory.push(itemId);
+      return true;
+    }
+
+    function normalizeInventory(items) {
+      const seenUnique = new Set();
+      return (Array.isArray(items) ? items : []).filter(itemId => {
+        const item = ITEMS_DB[itemId];
+        if (!item) return false;
+        if (item.stackable) return true;
+        if (seenUnique.has(itemId)) return false;
+        seenUnique.add(itemId);
+        return true;
+      });
+    }
+
+    const STORY_ITEM_DROP_RULES = [
+      { keywords: ['ป่า', 'สน', 'หิ่งห้อย', 'ต้นไม้', 'กระรอก', 'นก', 'รัง'], items: ['lantern_charm', 'tea', 'stardust'] },
+      { keywords: ['ตลาด', 'ขนม', 'หมี', 'ร้าน', 'อาหาร', 'น้ำผึ้ง'], items: ['honey_bun', 'tea', 'stardust'] },
+      { keywords: ['ทะเลสาบ', 'กระจก', 'เงา', 'ความจริง', 'ความทรงจำ', 'reflection'], items: ['mirror_shard', 'stardust', 'tea'] },
+      { keywords: ['ดาว', 'ดารา', 'โหร', 'วิหาร', 'หอดูดาว', 'ตำรา', 'แสง'], items: ['stardust', 'tea', 'lantern_charm'] },
+      { keywords: ['เดินทาง', 'ถ้ำ', 'ภูเขา', 'ลม', 'ฝน', 'พายุ'], items: ['tea', 'stardust', 'lantern_charm'] }
+    ];
+
+    function grantStoryItemDrop(scene, sceneId) {
+      const paragraphs = Array.isArray(scene?.paragraphs) ? scene.paragraphs.join(' ') : '';
+      const context = [sceneId, scene?.title, scene?.location, scene?.chapter, scene?.mood, scene?.hint, paragraphs].filter(Boolean).join(' ').toLowerCase();
+      const ranked = STORY_ITEM_DROP_RULES.map(rule => ({
+        rule,
+        score: rule.keywords.reduce((score, keyword) => score + (context.includes(keyword.toLowerCase()) ? 1 : 0), 0)
+      })).sort((a, b) => b.score - a.score);
+      const matched = ranked[0] && ranked[0].score > 0 ? ranked[0].rule.items : ['tea', 'stardust', 'honey_bun', 'lantern_charm', 'mirror_shard'];
+      const eligible = matched.filter(itemId => ITEMS_DB[itemId] && (ITEMS_DB[itemId].stackable || !state.inventory.includes(itemId)));
+      const fallback = ['tea', 'stardust', 'honey_bun'].filter(itemId => ITEMS_DB[itemId]);
+      const pool = eligible.length ? eligible : fallback;
+      if (!pool.length) return null;
+      const itemId = pool[Math.floor(Math.random() * pool.length)];
+      if (!addInventoryItem(itemId)) return null;
+      const item = ITEMS_DB[itemId];
+      state.logs.push({ type: 'system', text: '🎁 จากเหตุการณ์' + (scene?.title ? ' «' + scene.title + '»' : '') + ' มูน่าได้รับ ' + item.name + ' แบบสุ่มตามเรื่องราว' });
+      showToast('มูน่าได้รับ ' + item.name + ' แล้ว');
+      return itemId;
+    }
 
     const TRUTHS_DB = [
       {
@@ -7998,11 +8057,20 @@ function grantStreakMilestoneReward() {
     const a = astroData();
     a.bonusPoints = (a.bonusPoints || 0) + reward.sp;
   }
-  if (reward.item) state.inventory.push(reward.item);
+  if (reward.item) addInventoryItem(reward.item);
   state.logs.push({ type: 'system', text: '🎁 ' + reward.message });
   showToast(reward.message);
 }
 function markChapterCompleted() {
+  state.totalChaptersCompleted = Math.max(0, Number(state.totalChaptersCompleted) || 0) + 1;
+  if (!Array.isArray(state.oracleFragmentMilestones)) state.oracleFragmentMilestones = [];
+  const completedMilestone = Math.floor(state.totalChaptersCompleted / 6);
+  if (state.totalChaptersCompleted % 6 === 0 && completedMilestone > 0 && !state.oracleFragmentMilestones.includes(completedMilestone)) {
+    state.oracleFragmentMilestones.push(completedMilestone);
+    addInventoryItem('oracle_text_fragment');
+    state.logs.push({ type: 'system', text: '📜 มูน่าจบบทที่ ' + state.totalChaptersCompleted + ' แล้ว ได้รับเศษชิ้นส่วนตำราโหร 1 ชิ้น!' });
+    showToast('รางวัลพิเศษ: เศษชิ้นส่วนตำราโหร');
+  }
   const today = localDateKey();
   state.chaptersPlayedToday = (state.chaptersPlayedToday || 0) + 1;
   if (state.lastCompletedDate !== today) {
@@ -8120,6 +8188,8 @@ function advanceToMainScene(nextId) {
         empathy: 5,
         courage: 5,
         inventory: ['astrolabe', 'stardust'],
+        totalChaptersCompleted: 0,
+        oracleFragmentMilestones: [],
         truths: [],
         healingKeywords: [],
         episodeAnalyses: [],
@@ -8188,6 +8258,7 @@ function advanceToMainScene(nextId) {
         if (parsed.lastCompletedDate === undefined) parsed.lastCompletedDate = null;
         if (typeof parsed.streakCycleId !== 'number') parsed.streakCycleId = 0;
         if (!Array.isArray(parsed.streakRewardClaims)) parsed.streakRewardClaims = [];
+        if (!Array.isArray(parsed.inventory)) parsed.inventory = [];
         if (typeof parsed.randomFindsInChapter !== 'number') parsed.randomFindsInChapter = 0;
         if (!Array.isArray(parsed.seenEncounters)) parsed.seenEncounters = [];
         if (!Array.isArray(parsed.seenWorldEvents)) parsed.seenWorldEvents = [];
@@ -8195,6 +8266,21 @@ function advanceToMainScene(nextId) {
         if (parsed.lastCompletedDate === null && parsed.sceneId !== 'daily_rest') parsed.chaptersPlayedToday = 0;
         if (typeof parsed.chapter6Completed !== 'boolean') parsed.chapter6Completed = false;
         if (typeof parsed.journeyChapterNumber !== 'number') parsed.journeyChapterNumber = 7;
+        if (typeof parsed.totalChaptersCompleted !== 'number') {
+          const currentChapter = Math.max(Number(parsed.activeStoryChapter) || 0, sceneChapterNumber(parsed.pendingNextScene) || sceneChapterNumber(parsed.sceneId) || 0);
+          parsed.totalChaptersCompleted = parsed.chapter6Completed
+            ? Math.max(6, (Number(parsed.journeyChapterNumber) || 7) - 1)
+            : Math.max(0, Math.min(5, currentChapter - 1));
+        }
+        if (!Array.isArray(parsed.oracleFragmentMilestones)) {
+          parsed.oracleFragmentMilestones = [];
+          const earnedMilestones = Math.floor(parsed.totalChaptersCompleted / 6);
+          for (let milestone = 1; milestone <= earnedMilestones; milestone++) {
+            parsed.oracleFragmentMilestones.push(milestone);
+            parsed.inventory.push('oracle_text_fragment');
+          }
+        }
+        parsed.inventory = normalizeInventory(parsed.inventory);
         if (typeof parsed.currentChapterTitle !== 'string') parsed.currentChapterTitle = '';
         if (!Array.isArray(parsed.chapterTitleParts)) parsed.chapterTitleParts = [];
         if (!Array.isArray(parsed.usedChapterTitles)) parsed.usedChapterTitles = [];
@@ -8264,20 +8350,27 @@ function advanceToMainScene(nextId) {
         container.innerHTML = `<p class="text-xs text-indigo-300/60 italic py-2">กระเป๋ายังว่างเปล่า...</p>`;
         return;
       }
-      container.innerHTML = state.inventory.map((itemId, idx) => {
+      const grouped = [];
+      state.inventory.forEach((itemId, idx) => {
+        const entry = grouped.find(item => item.itemId === itemId);
+        if (entry) entry.count += 1;
+        else grouped.push({ itemId, count: 1, firstIndex: idx });
+      });
+      container.innerHTML = grouped.map(({ itemId, count, firstIndex }) => {
         const item = ITEMS_DB[itemId];
         if (!item) return '';
         const badge = item.type === 'consumable'
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-400/20 text-emerald-200 text-[10px]">ใช้ได้</span>'
           : '<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 text-[10px]">เครื่องราง</span>';
+        const quantity = count > 1 ? '<span class="ml-1 rounded bg-indigo-400/15 px-1.5 py-0.5 text-[10px] font-bold text-indigo-100">×' + count + '</span>' : '';
         return `
-          <button type="button" data-inv-index="${idx}" class="inv-btn w-full text-left p-2.5 rounded-xl bg-slate-900/65 hover:bg-slate-800/90 border border-white/10 hover:border-amber-300/40 transition flex items-center gap-2.5">
+          <button type="button" data-inv-index="${firstIndex}" class="inv-btn w-full text-left p-2.5 rounded-xl bg-slate-900/65 hover:bg-slate-800/90 border border-white/10 hover:border-amber-300/40 transition flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-amber-400/15 border border-amber-300/30 flex items-center justify-center text-amber-300 shrink-0">
               <i data-lucide="${item.icon}" class="w-4 h-4"></i>
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-semibold text-indigo-100 truncate">${item.name}</span>
+                <span class="text-xs font-semibold text-indigo-100 truncate">${item.name}${quantity}</span>
                 ${badge}
               </div>
               <p class="text-[11px] text-indigo-300/75 truncate">${item.desc}</p>
@@ -8981,10 +9074,10 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         if (ch.effects.spirit) state.spirit = Math.max(0, Math.min(state.maxSpirit, state.spirit + ch.effects.spirit));
         if (ch.effects.starlight) state.starlight = Math.max(0, Math.min(state.maxStarlight, state.starlight + ch.effects.starlight));
         if (ch.effects.awareness) state.selfAwareness = Math.max(1, Math.min(10, ((typeof state.selfAwareness === 'number') ? state.selfAwareness : 1) + ch.effects.awareness));
-        if (ch.effects.addItem && !state.inventory.includes(ch.effects.addItem)) {
-          state.inventory.push(ch.effects.addItem);
+        if (ch.effects.addItem) {
+          const added = addInventoryItem(ch.effects.addItem);
           const item = ITEMS_DB[ch.effects.addItem];
-          if (item) showToast('มูน่าได้รับของฝากจากการเดินทางแล้ว');
+          if (added && item) showToast('มูน่าได้รับ ' + item.name + ' จากการเดินทางแล้ว');
         }
         if (ch.effects.addTruth && !state.truths.includes(ch.effects.addTruth)) {
           state.truths.push(ch.effects.addTruth);
@@ -8996,16 +9089,8 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         }
       }
 
-      // NPC มอบของฝากแบบสุ่มให้มูน่า โดยไม่เปิดเผยชนิดไอเทมล่วงหน้า
-      if(isRandomEnc){
-        const giftPool=['tea','lantern_charm','honey_bun','mirror_shard'];
-        if(giftPool.length){
-          const giftedId=giftPool[Math.floor(Math.random()*giftPool.length)];
-          state.inventory.push(giftedId);
-          state.logs.push({type:'system',text:'🎁 '+(scene.title||'เพื่อนร่วมทาง')+' มอบของฝากให้มูน่าเพื่อเป็นกำลังใจในการเดินทาง'});
-          showToast('NPC มอบของฝากให้มูน่าแล้ว');
-        }
-      }
+      // ทุกสถานการณ์สุ่มให้ไอเทมตามสถานที่ ตัวละคร และเนื้อเรื่องของเหตุการณ์
+      if (isRandomEnc || isWorldEvent) grantStoryItemDrop(scene, state.sceneId);
 
       // Unlock healing keyword (20 total)
       if (!Array.isArray(state.healingKeywords)) state.healingKeywords = [];
