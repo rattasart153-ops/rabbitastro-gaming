@@ -8279,7 +8279,7 @@ function queueNextRandomEncounter(nextScene) {
   const candidates = [];
   const chapterNow = getShopChapter();
   const shopEligible = Number(state.merchantLastChapter || 0) !== chapterNow && Math.random() < Math.min(0.32, 0.12 + chapterNow * 0.02);
-  if (shopEligible) candidates.push({ kind: 'merchant', id: 'merchant_stall' });
+  if (shopEligible) { makeMerchantVisit(nextScene); return; }
   Object.keys(RANDOM_ENCOUNTERS).forEach(id => {
     if (!(state.seenEncounters || []).includes(id)) candidates.push({ kind: 'encounter', id });
   });
@@ -8292,7 +8292,6 @@ function queueNextRandomEncounter(nextScene) {
     return;
   }
   const picked = candidates[Math.floor(Math.random() * candidates.length)];
-  if (picked.kind === 'merchant') { makeMerchantVisit(nextScene); return; }
   if (picked.kind === 'encounter') {
     state.seenEncounters.push(picked.id);
     recordSeenEventInHistory('encounter', picked.id);
