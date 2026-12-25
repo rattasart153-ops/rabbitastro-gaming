@@ -8137,7 +8137,15 @@ function grantStreakMilestoneReward() {
   state.logs.push({ type: 'system', text: '🎁 ' + reward.message });
   showToast(reward.message);
 }
+
+const MOONA_FOOD_DB={carrot:{name:'แครอทสด',price:12,hunger:30},moonberry:{name:'เบอร์รีจันทร์',price:20,hunger:45},clover_cake:{name:'เค้กโคลเวอร์',price:28,hunger:65}};
+function hungerChallengePenalty(){const h=Math.max(0,Math.min(100,Number(state.hunger)||0));return h<=0?3:h<=25?2:h<=50?1:0;}
+function renderHunger(){const h=Math.max(0,Math.min(100,Number(state.hunger)||0)),t=document.getElementById('stat-hunger-text'),b=document.getElementById('stat-hunger-bar'),shop=document.getElementById('moona-food-shop');if(t)t.textContent=h+' / 100';if(b){b.style.width=h+'%';b.className='h-full transition-all duration-300 '+(h<=25?'bg-gradient-to-r from-rose-600 to-red-400':h<=50?'bg-gradient-to-r from-amber-500 to-yellow-300':'bg-gradient-to-r from-emerald-500 to-lime-300');}if(!shop)return;shop.innerHTML=Object.entries(MOONA_FOOD_DB).map(([id,f])=>{const n=Math.max(0,Number(state.foodInventory?.[id])||0);return '<div class="flex items-center gap-2 rounded-lg border border-white/10 bg-slate-950/45 p-2"><div class="min-w-0 flex-1"><b class="block text-[11px] text-amber-100">'+f.name+'</b><small class="text-[10px] text-indigo-200/65">+'+f.hunger+' ความอิ่ม • มี '+n+' ชิ้น</small></div><button type="button" data-food-buy="'+id+'" class="rounded-lg bg-amber-400/15 border border-amber-300/30 px-2 py-1 text-[10px] font-bold text-amber-100">ซื้อ '+f.price+' Moon</button><button type="button" data-food-feed="'+id+'" '+(n<1||h>=100?'disabled':'')+' class="rounded-lg px-2 py-1 text-[10px] font-bold '+(n>0&&h<100?'bg-emerald-400/15 border border-emerald-300/30 text-emerald-100':'bg-slate-800 text-slate-500')+'">ป้อน</button></div>';}).join('');shop.querySelectorAll('[data-food-buy]').forEach(x=>x.addEventListener('click',()=>buyMoonaFood(x.dataset.foodBuy)));shop.querySelectorAll('[data-food-feed]').forEach(x=>x.addEventListener('click',()=>feedMoona(x.dataset.foodFeed)));}
+function buyMoonaFood(id){const f=MOONA_FOOD_DB[id];if(!f)return;if((Number(state.moonBalance)||0)<f.price){AudioEngine.warn();showToast('Moon ยังไม่พอซื้ออาหารให้มูน่า');return;}state.moonBalance-=f.price;if(!state.foodInventory||typeof state.foodInventory!=='object')state.foodInventory={};state.foodInventory[id]=(Number(state.foodInventory[id])||0)+1;state.logs.push({type:'system',text:'ซื้อ'+f.name+' ให้มูน่าแล้ว'});saveState();renderAll();showToast('ซื้อ'+f.name+' ให้มูน่าแล้ว');}
+function feedMoona(id){const f=MOONA_FOOD_DB[id];if(!f||!state.foodInventory||Number(state.foodInventory[id])<1)return;if((Number(state.hunger)||0)>=100){showToast('มูน่าอิ่มเต็มที่แล้ว');return;}state.foodInventory[id]-=1;state.hunger=Math.min(100,(Number(state.hunger)||0)+f.hunger);state.logs.push({type:'system',text:'มูน่ากิน'+f.name+' แล้วดูสดใสขึ้น'});saveState();renderAll();showToast('มูน่าอิ่มขึ้นแล้ว');}
+
 function markChapterCompleted() {
+  state.hunger = Math.max(0, Number(state.hunger ?? 100) - 12);
   state.totalChaptersCompleted = Math.max(0, Number(state.totalChaptersCompleted) || 0) + 1;
   if (!Array.isArray(state.oracleFragmentMilestones)) state.oracleFragmentMilestones = [];
   const completedMilestone = Math.floor(state.totalChaptersCompleted / 6);
@@ -8371,7 +8379,7 @@ function advanceToMainScene(nextId) {
         pendingRandomCycleKind: null,
         stepsTraveled: 0,
         selfAwareness: 1,
-        characterExp: 0, characterLevel: 1, moonBalance: 0, shopProphecyBias: { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 }, challengeShift: 0, merchantVisits: 0, merchantLastChapter: 0, merchantNextChapter: 4 + Math.floor(Math.random() * 3), merchantStock: [], merchantReturnScene: null, sideQuests: null, sideQuestHistory: [], mysteryReveals: {},
+        characterExp: 0, characterLevel: 1, moonBalance: 0, shopProphecyBias: { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 }, challengeShift: 0, hunger: 100, foodInventory: { carrot: 1, moonberry: 0, clover_cake: 0 }, merchantVisits: 0, merchantLastChapter: 0, merchantNextChapter: 4 + Math.floor(Math.random() * 3), merchantStock: [], merchantReturnScene: null, sideQuests: null, sideQuestHistory: [], mysteryReveals: {},
         dailyQuotaDate: localDateKey(), chaptersPlayedToday: 0, dailyCurrentChapter: 0,
         dailyLockedNextScene: null, lastPlayedDate: null, loginStreak: 0,
         lastCompletedDate: null, streakCycleId: 0, streakRewardClaims: [],
@@ -8423,6 +8431,10 @@ function advanceToMainScene(nextId) {
         if (typeof parsed.moonBalance !== 'number' || !Number.isFinite(parsed.moonBalance)) parsed.moonBalance = 0;
         if (!parsed.shopProphecyBias || typeof parsed.shopProphecyBias !== 'object') parsed.shopProphecyBias = { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 };
         if (typeof parsed.challengeShift !== 'number') parsed.challengeShift = 0;
+        if (typeof parsed.hunger !== 'number' || !Number.isFinite(parsed.hunger)) parsed.hunger = 100;
+        parsed.hunger = Math.max(0, Math.min(100, parsed.hunger));
+        if (!parsed.foodInventory || typeof parsed.foodInventory !== 'object' || Array.isArray(parsed.foodInventory)) parsed.foodInventory = { carrot: 1, moonberry: 0, clover_cake: 0 };
+        ['carrot', 'moonberry', 'clover_cake'].forEach(id => { parsed.foodInventory[id] = Math.max(0, Math.floor(Number(parsed.foodInventory[id]) || 0)); });
         if (typeof parsed.merchantVisits !== 'number') parsed.merchantVisits = 0;
         if (typeof parsed.merchantLastChapter !== 'number') parsed.merchantLastChapter = 0;
         if (typeof parsed.merchantNextChapter !== 'number' || parsed.merchantNextChapter < 1) {
@@ -9047,6 +9059,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       document.getElementById('reflection-count').textContent = (state.episodeAnalyses || []).length;
 
       renderInventory();
+      renderHunger();
 
       const logEl = document.getElementById('story-log');
       const choicesEl = document.getElementById('choices-container');
@@ -9258,7 +9271,8 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         const statVal = state[ch.check.stat] || 0;
         const skillBonus = astroCheckBonus(ch.check.stat);
         const total = statVal + roll + skillBonus;
-        const hiddenTarget = Math.max(2, Math.min(12, ch.check.target + (Number(state.challengeShift) || 0)));
+        const hungerPenalty = hungerChallengePenalty();
+        const hiddenTarget = Math.max(2, Math.min(12, ch.check.target + (Number(state.challengeShift) || 0) + hungerPenalty));
         const passed = total >= hiddenTarget;
         state.logs.push({
           type: 'roll',
