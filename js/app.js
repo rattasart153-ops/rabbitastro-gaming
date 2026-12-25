@@ -148,7 +148,7 @@
       oracle_text_fragment: {
         id: 'oracle_text_fragment',
         name: 'เศษชิ้นส่วนตำราโหร',
-        type: 'relic',
+        type: 'material',
         icon: 'book-open',
         stackable: true,
         desc: 'ชิ้นส่วนจากตำราโหรโบราณ จะได้รับเมื่อมูน่าผ่านการเดินทางครบทุก 6 บท'
@@ -190,7 +190,7 @@
         rule,
         score: rule.keywords.reduce((score, keyword) => score + (context.includes(keyword.toLowerCase()) ? 1 : 0), 0)
       })).sort((a, b) => b.score - a.score);
-      const matched = ranked[0] && ranked[0].score > 0 ? ranked[0].rule.items : ['tea', 'stardust', 'honey_bun', 'lantern_charm', 'mirror_shard'];
+      const matched = ranked[0] && ranked[0].score > 0 ? ranked[0].rule.items : ['tea', 'stardust', 'honey_bun'];
       const eligible = matched.filter(itemId => ITEMS_DB[itemId] && (ITEMS_DB[itemId].stackable || !state.inventory.includes(itemId)));
       const fallback = ['tea', 'stardust', 'honey_bun'].filter(itemId => ITEMS_DB[itemId]);
       const pool = eligible.length ? eligible : fallback;
@@ -8361,7 +8361,9 @@ function advanceToMainScene(nextId) {
         if (!item) return '';
         const badge = item.type === 'consumable'
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-400/20 text-emerald-200 text-[10px]">ใช้ได้</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 text-[10px]">เครื่องราง</span>';
+          : item.type === 'material'
+            ? '<span class="px-1.5 py-0.5 rounded bg-purple-400/20 text-purple-200 text-[10px]">ชิ้นส่วนตำรา</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 text-[10px]">เครื่องราง</span>';
         const quantity = count > 1 ? '<span class="ml-1 rounded bg-indigo-400/15 px-1.5 py-0.5 text-[10px] font-bold text-indigo-100">×' + count + '</span>' : '';
         return `
           <button type="button" data-inv-index="${firstIndex}" class="inv-btn w-full text-left p-2.5 rounded-xl bg-slate-900/65 hover:bg-slate-800/90 border border-white/10 hover:border-amber-300/40 transition flex items-center gap-2.5">
