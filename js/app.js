@@ -9063,8 +9063,10 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
 
       const logEl = document.getElementById('story-log');
       const choicesEl = document.getElementById('choices-container');
+      const sideQuestEl = document.getElementById('side-quest-container');
 
       if (state.ended) {
+        if (sideQuestEl) sideQuestEl.innerHTML = '';
         const ending = ENDINGS_DB[state.ended];
         document.getElementById('header-chapter').textContent = `บทสรุป • ${ending.title}`;
         document.getElementById('scene-badge').textContent = ending.badge;
@@ -9182,11 +9184,12 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         const memoryDialogue = getMoonMemoryDialogue(state.sceneId);
         const lostMemoryDialogue = consumeLostMemoryNarrative();
         const memoryStory = [memoryDialogue, lostMemoryDialogue].filter(Boolean).map(p => '<p class="text-purple-100/90 italic animate-entry">' + formatMarkdownText(p) + '</p>').join('');
-        const sceneBody = scene.paragraphs.map(p => '<p class="text-indigo-50 animate-entry">' + formatMarkdownText(p) + '</p>').join('') + memoryStory + getStoryMystery(state.sceneId, scene) + getRandomEventMystery(state.sceneId, scene) + renderSideQuestBoard();
+        const sceneBody = scene.paragraphs.map(p => '<p class="text-indigo-50 animate-entry">' + formatMarkdownText(p) + '</p>').join('') + memoryStory + getStoryMystery(state.sceneId, scene) + getRandomEventMystery(state.sceneId, scene);
         logEl.innerHTML = `
           <div class="space-y-2 pb-3 border-b border-white/10">${recentHistory}</div>
           <div class="space-y-3 pt-2">${sceneBody}</div>
         `;
+        if (sideQuestEl) sideQuestEl.innerHTML = renderSideQuestBoard();
         logEl.scrollTop = logEl.scrollHeight;
 
         choicesEl.innerHTML = state.sceneId === 'daily_rest' ? '<div class="rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 text-center text-sm text-amber-100">ครบโควตาเนื้อเรื่องหลัก 2 บทของวันนี้แล้ว<br><span class="text-xs text-indigo-100/70">ความคืบหน้าถูกบันทึกไว้ • กลับมาเล่นต่อได้ในวันถัดไป</span></div>' : scene.choices.map((ch, idx) => {
