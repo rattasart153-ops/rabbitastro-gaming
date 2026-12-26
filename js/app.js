@@ -110,6 +110,7 @@
         type: 'consumable',
         icon: 'cup-soda',
         desc: 'ชาสมุนไพรฟีลคาเฟ่ฮีลใจ กดดื่มปุ๊บเติมแบตใจ +25 และพลังดาว +2 ระดับทันที',
+        stackable: true,
         effect: { spirit: 25, starlight: 2 }
       },
       stardust: {
@@ -118,6 +119,7 @@
         type: 'consumable',
         icon: 'sparkles',
         desc: 'กากเพชรจากทางช้างเผือก สายมูต้องพกติดตัว กดใช้เติมพลังดาว +4 ระดับแบบด่วนๆ',
+        stackable: true,
         effect: { starlight: 4 }
       },
       lantern_charm: {
@@ -133,6 +135,7 @@
         type: 'consumable',
         icon: 'cookie',
         desc: 'ขนมอบร้อนๆ จากคุณหมีเจ้าของร้านดังตลาดแสงดาว กินแล้วแบตใจเด้ง +30',
+        stackable: true,
         effect: { spirit: 30 }
       },
       mirror_shard: {
@@ -141,8 +144,65 @@
         type: 'relic',
         icon: 'gem',
         desc: 'กระจก No Filter ที่สะท้อนทั้งสกิลตัวตึงและความกลัวของมูน่าแบบเรียลๆ'
+      },
+      oracle_text_fragment: {
+        id: 'oracle_text_fragment',
+        name: 'เศษชิ้นส่วนตำราโหร',
+        type: 'material',
+        icon: 'book-open',
+        stackable: true,
+        desc: 'ชิ้นส่วนจากตำราโหรโบราณ จะได้รับเมื่อมูน่าผ่านการเดินทางครบทุก 6 บท'
       }
     };
+
+    function addInventoryItem(itemId) {
+      const item = ITEMS_DB[itemId];
+      if (!item || !Array.isArray(state.inventory)) return false;
+      if (!item.stackable && state.inventory.includes(itemId)) return false;
+      state.inventory.push(itemId);
+      return true;
+    }
+
+    function normalizeInventory(items) {
+      const seenUnique = new Set();
+      return (Array.isArray(items) ? items : []).filter(itemId => {
+        const item = ITEMS_DB[itemId];
+        if (!item) return false;
+        if (item.stackable) return true;
+        if (seenUnique.has(itemId)) return false;
+        seenUnique.add(itemId);
+        return true;
+      });
+    }
+
+    const STORY_ITEM_DROP_RULES = [
+      { keywords: ['ป่า', 'สน', 'หิ่งห้อย', 'ต้นไม้', 'กระรอก', 'นก', 'รัง'], items: ['lantern_charm', 'tea', 'stardust'] },
+      { keywords: ['ตลาด', 'ขนม', 'หมี', 'ร้าน', 'อาหาร', 'น้ำผึ้ง'], items: ['honey_bun', 'tea', 'stardust'] },
+      { keywords: ['ทะเลสาบ', 'กระจก', 'เงา', 'ความจริง', 'ความทรงจำ', 'reflection'], items: ['mirror_shard', 'stardust', 'tea'] },
+      { keywords: ['ดาว', 'ดารา', 'โหร', 'วิหาร', 'หอดูดาว', 'ตำรา', 'แสง'], items: ['stardust', 'tea', 'lantern_charm'] },
+      { keywords: ['เดินทาง', 'ถ้ำ', 'ภูเขา', 'ลม', 'ฝน', 'พายุ'], items: ['tea', 'stardust', 'lantern_charm'] }
+    ];
+
+    function grantStoryItemDrop(scene, sceneId) {
+      const paragraphs = Array.isArray(scene?.paragraphs) ? scene.paragraphs.join(' ') : '';
+      const context = [sceneId, scene?.title, scene?.location, scene?.chapter, scene?.mood, scene?.hint, paragraphs].filter(Boolean).join(' ').toLowerCase();
+      const ranked = STORY_ITEM_DROP_RULES.map(rule => ({
+        rule,
+        score: rule.keywords.reduce((score, keyword) => score + (context.includes(keyword.toLowerCase()) ? 1 : 0), 0)
+      })).sort((a, b) => b.score - a.score);
+      const matched = ranked[0] && ranked[0].score > 0 ? ranked[0].rule.items : ['tea', 'stardust', 'honey_bun'];
+      const eligible = matched.filter(itemId => ITEMS_DB[itemId] && (ITEMS_DB[itemId].stackable || !state.inventory.includes(itemId)));
+      const fallback = ['tea', 'stardust', 'honey_bun'].filter(itemId => ITEMS_DB[itemId]);
+      const pool = eligible.length ? eligible : fallback;
+      if (!pool.length) return null;
+      const itemId = pool[Math.floor(Math.random() * pool.length)];
+      if (!addInventoryItem(itemId)) return null;
+      const item = ITEMS_DB[itemId];
+      progressSideQuests('item');
+      state.logs.push({ type: 'system', text: '🎁 จากเหตุการณ์' + (scene?.title ? ' «' + scene.title + '»' : '') + ' มูน่าได้รับ ' + item.name + ' แบบสุ่มตามเรื่องราว' });
+      showToast('มูน่าได้รับ ' + item.name + ' แล้ว');
+      return itemId;
+    }
 
     const TRUTHS_DB = [
       {
@@ -7976,6 +8036,81 @@ function dateKeyOffset(key,offset){const d=new Date(key+'T12:00:00');d.setDate(d
 function sceneChapterNumber(sceneId){const scene=SCENES[sceneId];if(!scene)return 0;const m=String(scene.chapter||'').match(/บทที่\s*(\d+)/);return m?Number(m[1]):0;}
 function addCharacterExp(amount,reason){const gain=Math.max(0,Math.floor(Number(amount)||0));if(!gain)return;state.characterExp=(state.characterExp||0)+gain;let leveled=false;while(state.characterExp>=100+((state.characterLevel||1)-1)*50){state.characterExp-=100+((state.characterLevel||1)-1)*50;state.characterLevel=(state.characterLevel||1)+1;leveled=true;if(state.characterLevel%2===0){const a=astroData();a.bonusPoints=(a.bonusPoints||0)+1;state.logs.push({type:'system',text:'เลื่อนระดับตัวละคร! ได้รับ Skill Point พิเศษ 1 แต้ม'});}}state.logs.push({type:'system',text:'ได้รับประสบการณ์จากการเดินทาง'+(reason?' • '+reason:'')});showToast(leveled?'มูน่าเติบโตขึ้นอีกระดับแล้ว':'ได้รับประสบการณ์จากการเดินทาง');}
 
+
+const SIDE_QUEST_TEMPLATES = [
+  { type: 'event', title: 'ตามรอยเหตุการณ์ลึกลับ', detail: 'ตัดสินใจในเหตุการณ์สุ่มให้ครบ 2 ครั้ง', target: 2 },
+  { type: 'decision', title: 'บันทึกการตัดสินใจ', detail: 'เลือกเส้นทางระหว่างการเดินทางให้ครบ 4 ครั้ง', target: 4 },
+  { type: 'item', title: 'รวบรวมสิ่งของจากการเดินทาง', detail: 'ได้รับไอเทมจากเหตุการณ์ให้ครบ 2 ชิ้น', target: 2 }
+];
+function getQuestChapter() {
+  return state.chapter6Completed
+    ? Math.max(7, Number(state.journeyChapterNumber) || 7)
+    : Math.max(1, Number(state.activeStoryChapter) || sceneChapterNumber(state.sceneId) || 1);
+}
+function ensureSideQuests() {
+  const chapter = getQuestChapter();
+  if (!state.sideQuests || Number(state.sideQuests.chapter) !== chapter || !Array.isArray(state.sideQuests.missions)) {
+    if (state.sideQuests && Array.isArray(state.sideQuests.missions)) {
+      if (!Array.isArray(state.sideQuestHistory)) state.sideQuestHistory = [];
+      state.sideQuestHistory.push({
+        chapter: state.sideQuests.chapter,
+        completed: state.sideQuests.missions.filter(m => m.completed).length,
+        total: state.sideQuests.missions.length
+      });
+      state.sideQuestHistory = state.sideQuestHistory.slice(-30);
+    }
+    state.sideQuests = {
+      chapter,
+      missions: SIDE_QUEST_TEMPLATES.map((template, index) => ({
+        id: 'chapter_' + chapter + '_side_' + index,
+        type: template.type,
+        title: template.title,
+        detail: template.detail,
+        target: template.target,
+        progress: 0,
+        completed: false,
+        rewardMoon: 15 + chapter * 5,
+        rewardExp: 30 + chapter * 10
+      }))
+    };
+    saveState();
+  }
+  return state.sideQuests;
+}
+function completeSideQuest(mission) {
+  if (!mission || mission.completed) return;
+  mission.progress = mission.target;
+  mission.completed = true;
+  const moon = Math.max(0, Math.floor(Number(mission.rewardMoon) || 0));
+  state.moonBalance = Math.max(0, Number(state.moonBalance) || 0) + moon;
+  addCharacterExp(mission.rewardExp, 'ภารกิจเสริม: ' + mission.title);
+  state.logs.push({ type: 'system', text: 'ภารกิจเสริมสำเร็จ: ' + mission.title + ' • Moon +' + moon + ' • EXP +' + mission.rewardExp });
+  showToast('ภารกิจสำเร็จ! Moon +' + moon + ' • EXP +' + mission.rewardExp);
+}
+function progressSideQuests(type, amount = 1) {
+  const board = ensureSideQuests();
+  let changed = false;
+  board.missions.forEach(mission => {
+    if (mission.type !== type || mission.completed) return;
+    mission.progress = Math.min(mission.target, (Number(mission.progress) || 0) + amount);
+    changed = true;
+    if (mission.progress >= mission.target) completeSideQuest(mission);
+  });
+  if (changed) saveState();
+}
+function renderSideQuestBoard() {
+  const board = ensureSideQuests();
+  const missions = board.missions.map(mission => {
+    const pct = Math.min(100, Math.round((mission.progress / mission.target) * 100));
+    return '<div class="rounded-lg border ' + (mission.completed ? 'border-emerald-300/30 bg-emerald-400/5' : 'border-indigo-300/20 bg-slate-950/50') + ' p-2.5">' +
+      '<div class="flex items-start justify-between gap-2"><b class="text-[11px] text-indigo-50">' + mission.title + '</b><span class="text-[9px] ' + (mission.completed ? 'text-emerald-200' : 'text-amber-200') + '">' + (mission.completed ? 'สำเร็จแล้ว' : mission.progress + '/' + mission.target) + '</span></div>' +
+      '<p class="mt-1 text-[10px] text-indigo-200/70">' + mission.detail + '</p>' +
+      '<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800"><div class="h-full rounded-full ' + (mission.completed ? 'bg-emerald-300' : 'bg-fuchsia-300') + '" style="width:' + pct + '%"></div></div>' +
+      '<p class="mt-1.5 text-[9px] text-amber-100/80">รางวัล: Moon ' + mission.rewardMoon + ' • EXP ' + mission.rewardExp + '</p></div>';
+  }).join('');
+  return '<section class="mt-4 rounded-xl border border-amber-300/25 bg-amber-950/20 p-3"><div class="mb-2 flex items-center justify-between gap-2"><b class="text-xs text-amber-200">ภารกิจเสริม • บทที่ ' + board.chapter + '</b><span class="text-[9px] text-indigo-200/70">ไม่บังคับ • รับรางวัลอัตโนมัติ</span></div><div class="space-y-2">' + missions + '</div></section>';
+}
+
 function grantStreakMilestoneReward() {
   const milestones = [1, 3, 5, 7, 14, 30];
   const streak = Number(state.loginStreak || 0);
@@ -7998,11 +8133,28 @@ function grantStreakMilestoneReward() {
     const a = astroData();
     a.bonusPoints = (a.bonusPoints || 0) + reward.sp;
   }
-  if (reward.item) state.inventory.push(reward.item);
+  if (reward.item) addInventoryItem(reward.item);
   state.logs.push({ type: 'system', text: '🎁 ' + reward.message });
   showToast(reward.message);
 }
+
+const MOONA_FOOD_DB={carrot:{name:'แครอทสด',price:12,hunger:30},moonberry:{name:'เบอร์รีจันทร์',price:20,hunger:45},clover_cake:{name:'เค้กโคลเวอร์',price:28,hunger:65}};
+function hungerChallengePenalty(){const h=Math.max(0,Math.min(100,Number(state.hunger)||0));return h<=0?3:h<=25?2:h<=50?1:0;}
+function renderHunger(){const h=Math.max(0,Math.min(100,Number(state.hunger)||0)),t=document.getElementById('stat-hunger-text'),b=document.getElementById('stat-hunger-bar'),shop=document.getElementById('moona-food-shop');if(t)t.textContent=h+' / 100';if(b){b.style.width=h+'%';b.className='h-full transition-all duration-300 '+(h<=25?'bg-gradient-to-r from-rose-600 to-red-400':h<=50?'bg-gradient-to-r from-amber-500 to-yellow-300':'bg-gradient-to-r from-emerald-500 to-lime-300');}if(!shop)return;shop.innerHTML=Object.entries(MOONA_FOOD_DB).map(([id,f])=>{const n=Math.max(0,Number(state.foodInventory?.[id])||0);return '<div class="flex items-center gap-2 rounded-lg border border-white/10 bg-slate-950/45 p-2"><div class="min-w-0 flex-1"><b class="block text-[11px] text-amber-100">'+f.name+'</b><small class="text-[10px] text-indigo-200/65">+'+f.hunger+' ความอิ่ม • มี '+n+' ชิ้น</small></div><button type="button" data-food-buy="'+id+'" class="rounded-lg bg-amber-400/15 border border-amber-300/30 px-2 py-1 text-[10px] font-bold text-amber-100">ซื้อ '+f.price+' Moon</button><button type="button" data-food-feed="'+id+'" '+(n<1||h>=100?'disabled':'')+' class="rounded-lg px-2 py-1 text-[10px] font-bold '+(n>0&&h<100?'bg-emerald-400/15 border border-emerald-300/30 text-emerald-100':'bg-slate-800 text-slate-500')+'">ป้อน</button></div>';}).join('');shop.querySelectorAll('[data-food-buy]').forEach(x=>x.addEventListener('click',()=>buyMoonaFood(x.dataset.foodBuy)));shop.querySelectorAll('[data-food-feed]').forEach(x=>x.addEventListener('click',()=>feedMoona(x.dataset.foodFeed)));}
+function buyMoonaFood(id){const f=MOONA_FOOD_DB[id];if(!f)return;if((Number(state.moonBalance)||0)<f.price){AudioEngine.warn();showToast('Moon ยังไม่พอซื้ออาหารให้มูน่า');return;}state.moonBalance-=f.price;if(!state.foodInventory||typeof state.foodInventory!=='object')state.foodInventory={};state.foodInventory[id]=(Number(state.foodInventory[id])||0)+1;state.logs.push({type:'system',text:'ซื้อ'+f.name+' ให้มูน่าแล้ว'});saveState();renderAll();showToast('ซื้อ'+f.name+' ให้มูน่าแล้ว');}
+function feedMoona(id){const f=MOONA_FOOD_DB[id];if(!f||!state.foodInventory||Number(state.foodInventory[id])<1)return;if((Number(state.hunger)||0)>=100){showToast('มูน่าอิ่มเต็มที่แล้ว');return;}state.foodInventory[id]-=1;state.hunger=Math.min(100,(Number(state.hunger)||0)+f.hunger);state.logs.push({type:'system',text:'มูน่ากิน'+f.name+' แล้วดูสดใสขึ้น'});saveState();renderAll();showToast('มูน่าอิ่มขึ้นแล้ว');}
+
 function markChapterCompleted() {
+  state.hunger = Math.max(0, Number(state.hunger ?? 100) - 12);
+  state.totalChaptersCompleted = Math.max(0, Number(state.totalChaptersCompleted) || 0) + 1;
+  if (!Array.isArray(state.oracleFragmentMilestones)) state.oracleFragmentMilestones = [];
+  const completedMilestone = Math.floor(state.totalChaptersCompleted / 6);
+  if (state.totalChaptersCompleted % 6 === 0 && completedMilestone > 0 && !state.oracleFragmentMilestones.includes(completedMilestone)) {
+    state.oracleFragmentMilestones.push(completedMilestone);
+    addInventoryItem('oracle_text_fragment');
+    state.logs.push({ type: 'system', text: '📜 มูน่าจบบทที่ ' + state.totalChaptersCompleted + ' แล้ว ได้รับเศษชิ้นส่วนตำราโหร 1 ชิ้น!' });
+    showToast('รางวัลพิเศษ: เศษชิ้นส่วนตำราโหร');
+  }
   const today = localDateKey();
   state.chaptersPlayedToday = (state.chaptersPlayedToday || 0) + 1;
   if (state.lastCompletedDate !== today) {
@@ -8039,6 +8191,97 @@ function makeUniqueJourneyChapterTitle() {
   state.usedChapterTitles = used;
   return title;
 }
+
+const MERCHANT_ITEM_RULES = {
+  tea: { buy: 18, sell: 9, prophecy: { empathy: 2, awareness: 1 }, challenge: -1 },
+  stardust: { buy: 22, sell: 11, prophecy: { wisdom: 2 }, challenge: 1 },
+  honey_bun: { buy: 20, sell: 10, prophecy: { spirit: 1, empathy: 1 }, challenge: -1 },
+  lantern_charm: { buy: 38, sell: 19, prophecy: { courage: 2, awareness: 1 }, challenge: 1 },
+  mirror_shard: { buy: 42, sell: 21, prophecy: { wisdom: 1, awareness: 2 }, challenge: 2 }
+};
+const MERCHANT_SCENE = {
+  chapter: 'เหตุการณ์พิเศษระหว่างทาง', badge: 'พ่อค้าพเนจร',
+  title: 'ร้านค้าริมทางใต้แสงจันทร์', location: 'จุดพักที่ไม่ปรากฏบนแผนที่',
+  mood: 'พ่อค้าพเนจรกำลังจัดเรียงสินค้าบนผ้ากำมะหยี่เก่า',
+  hint: 'บางสิ่งมีค่ามากกว่าราคาที่เขียนไว้',
+  paragraphs: [
+    'ระหว่างทาง มูน่าพบรถเข็นคันเล็กที่ไม่เคยเห็นมาก่อน เจ้าของร้านสวมหน้ากากลายจันทร์และทักทายราวกับรู้จักมูน่ามานาน',
+    '“เลือกดูได้ตามสบาย นักเดินทาง... ของบางชิ้นอาจเหมาะกับเจ้า มากกว่าที่เจ้าคิด”'
+  ], choices: []
+};
+function getShopChapter() {
+  return state.chapter6Completed ? Math.max(7, Number(state.journeyChapterNumber) || 7) : Math.max(1, Number(state.activeStoryChapter) || sceneChapterNumber(state.sceneId) || 1);
+}
+function randomMerchantInterval() {
+  return 4 + Math.floor(Math.random() * 3);
+}
+function makeMerchantVisit(nextScene) {
+  const chapter = getShopChapter();
+  const stock = Object.keys(MERCHANT_ITEM_RULES).slice().sort(() => Math.random() - 0.5).slice(0, 3);
+  state.merchantStock = stock;
+  state.merchantReturnScene = nextScene || 'journey_loop_start';
+  state.merchantVisits = (Number(state.merchantVisits) || 0) + 1;
+  state.merchantLastChapter = chapter;
+  state.merchantNextChapter = chapter + randomMerchantInterval();
+  state.sceneId = 'merchant_stall';
+  saveState();
+}
+function buildMerchantScene() {
+  const choices = (Array.isArray(state.merchantStock) ? state.merchantStock : []).map(itemId => {
+    const item = ITEMS_DB[itemId], rule = MERCHANT_ITEM_RULES[itemId];
+    if (!item || !rule || (!item.stackable && state.inventory.includes(itemId))) return null;
+    return { label: 'ซื้อ ' + item.name + ' • ' + rule.buy + ' Moon', merchantTrade: { action: 'buy', itemId } };
+  }).filter(Boolean);
+  [...new Set(state.inventory || [])].filter(id => MERCHANT_ITEM_RULES[id]).forEach(itemId => {
+    const item = ITEMS_DB[itemId], rule = MERCHANT_ITEM_RULES[itemId];
+    choices.push({ label: 'ขาย ' + item.name + ' • รับ ' + rule.sell + ' Moon', merchantTrade: { action: 'sell', itemId } });
+  });
+  choices.push({ label: 'กล่าวลาและออกเดินทางต่อ', merchantTrade: { action: 'leave' } });
+  return { ...MERCHANT_SCENE, choices };
+}
+function applyMerchantInfluence(itemId, action) {
+  const rule = MERCHANT_ITEM_RULES[itemId];
+  if (!rule) return;
+  if (!state.shopProphecyBias || typeof state.shopProphecyBias !== 'object') state.shopProphecyBias = { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 };
+  const direction = action === 'buy' ? 1 : -1;
+  Object.entries(rule.prophecy || {}).forEach(([key, value]) => {
+    state.shopProphecyBias[key] = Math.max(-8, Math.min(8, (Number(state.shopProphecyBias[key]) || 0) + direction * value));
+  });
+  state.challengeShift = Math.max(-3, Math.min(3, (Number(state.challengeShift) || 0) + direction * rule.challenge));
+}
+function removeInventoryItem(itemId) {
+  const index = (state.inventory || []).indexOf(itemId);
+  if (index < 0) return false;
+  state.inventory.splice(index, 1);
+  return true;
+}
+function handleMerchantTrade(choice) {
+  const trade = choice && choice.merchantTrade;
+  if (!trade) return false;
+  if (trade.action === 'leave') {
+    state.sceneId = state.merchantReturnScene || 'journey_loop_start';
+    state.merchantReturnScene = null; state.merchantStock = [];
+    saveState(); renderAll(); return true;
+  }
+  const item = ITEMS_DB[trade.itemId], rule = MERCHANT_ITEM_RULES[trade.itemId];
+  if (!item || !rule) return true;
+  if (trade.action === 'buy') {
+    if ((Number(state.moonBalance) || 0) < rule.buy) { AudioEngine.warn(); showToast('Moon ยังไม่พอสำหรับการแลกเปลี่ยนครั้งนี้'); return true; }
+    if (!item.stackable && state.inventory.includes(trade.itemId)) { showToast('มูน่ามีสิ่งนี้อยู่แล้ว'); return true; }
+    state.moonBalance -= rule.buy;
+    addInventoryItem(trade.itemId); applyMerchantInfluence(trade.itemId, 'buy');
+    state.logs.push({ type: 'system', text: 'มูน่าแลกเปลี่ยน ' + item.name + ' กับพ่อค้าพเนจร' });
+    showToast('แลกเปลี่ยนสำเร็จ');
+  } else if (trade.action === 'sell') {
+    if (!removeInventoryItem(trade.itemId)) return true;
+    state.moonBalance = Math.max(0, Number(state.moonBalance) || 0) + rule.sell;
+    applyMerchantInfluence(trade.itemId, 'sell');
+    state.logs.push({ type: 'system', text: 'มูน่าแลกเปลี่ยนสิ่งของหนึ่งชิ้นกับพ่อค้าพเนจร' });
+    showToast('แลกเปลี่ยนสำเร็จ');
+  }
+  saveState(); renderAll(); return true;
+}
+
 function queueNextRandomEncounter(nextScene) {
   if (isRandomCycleComplete()) {
     state.sceneId = 'elder_truth_finale';
@@ -8047,6 +8290,10 @@ function queueNextRandomEncounter(nextScene) {
     return;
   }
   const candidates = [];
+  const chapterNow = getShopChapter();
+  const merchantDueChapter = Math.max(1, Number(state.merchantNextChapter) || (Number(state.merchantLastChapter || 0) + randomMerchantInterval()));
+  const shopEligible = chapterNow >= merchantDueChapter && Number(state.merchantLastChapter || 0) !== chapterNow;
+  if (shopEligible) { makeMerchantVisit(nextScene); return; }
   Object.keys(RANDOM_ENCOUNTERS).forEach(id => {
     if (!(state.seenEncounters || []).includes(id)) candidates.push({ kind: 'encounter', id });
   });
@@ -8120,6 +8367,8 @@ function advanceToMainScene(nextId) {
         empathy: 5,
         courage: 5,
         inventory: ['astrolabe', 'stardust'],
+        totalChaptersCompleted: 0,
+        oracleFragmentMilestones: [],
         truths: [],
         healingKeywords: [],
         episodeAnalyses: [],
@@ -8130,7 +8379,7 @@ function advanceToMainScene(nextId) {
         pendingRandomCycleKind: null,
         stepsTraveled: 0,
         selfAwareness: 1,
-        characterExp: 0, characterLevel: 1,
+        characterExp: 0, characterLevel: 1, moonBalance: 0, shopProphecyBias: { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 }, challengeShift: 0, hunger: 100, foodInventory: { carrot: 1, moonberry: 0, clover_cake: 0 }, merchantVisits: 0, merchantLastChapter: 0, merchantNextChapter: 4 + Math.floor(Math.random() * 3), merchantStock: [], merchantReturnScene: null, sideQuests: null, sideQuestHistory: [], mysteryReveals: {},
         dailyQuotaDate: localDateKey(), chaptersPlayedToday: 0, dailyCurrentChapter: 0,
         dailyLockedNextScene: null, lastPlayedDate: null, loginStreak: 0,
         lastCompletedDate: null, streakCycleId: 0, streakRewardClaims: [],
@@ -8179,6 +8428,25 @@ function advanceToMainScene(nextId) {
         if (typeof parsed.usedItemsCount !== 'number') parsed.usedItemsCount = 0;
         if (typeof parsed.characterExp !== 'number') parsed.characterExp = 0;
         if (typeof parsed.characterLevel !== 'number') parsed.characterLevel = 1;
+        if (typeof parsed.moonBalance !== 'number' || !Number.isFinite(parsed.moonBalance)) parsed.moonBalance = 0;
+        if (!parsed.shopProphecyBias || typeof parsed.shopProphecyBias !== 'object') parsed.shopProphecyBias = { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 };
+        if (typeof parsed.challengeShift !== 'number') parsed.challengeShift = 0;
+        if (typeof parsed.hunger !== 'number' || !Number.isFinite(parsed.hunger)) parsed.hunger = 100;
+        parsed.hunger = Math.max(0, Math.min(100, parsed.hunger));
+        if (!parsed.foodInventory || typeof parsed.foodInventory !== 'object' || Array.isArray(parsed.foodInventory)) parsed.foodInventory = { carrot: 1, moonberry: 0, clover_cake: 0 };
+        ['carrot', 'moonberry', 'clover_cake'].forEach(id => { parsed.foodInventory[id] = Math.max(0, Math.floor(Number(parsed.foodInventory[id]) || 0)); });
+        if (typeof parsed.merchantVisits !== 'number') parsed.merchantVisits = 0;
+        if (typeof parsed.merchantLastChapter !== 'number') parsed.merchantLastChapter = 0;
+        if (typeof parsed.merchantNextChapter !== 'number' || parsed.merchantNextChapter < 1) {
+          const savedChapter = parsed.chapter6Completed ? Math.max(7, Number(parsed.journeyChapterNumber) || 7) : Math.max(1, Number(parsed.activeStoryChapter) || 1);
+          const intervalBase = parsed.merchantLastChapter > 0 ? parsed.merchantLastChapter : savedChapter;
+          parsed.merchantNextChapter = intervalBase + 4 + Math.floor(Math.random() * 3);
+        }
+        if (!Array.isArray(parsed.merchantStock)) parsed.merchantStock = [];
+        if (parsed.merchantReturnScene === undefined) parsed.merchantReturnScene = null;
+        if (!Array.isArray(parsed.sideQuestHistory)) parsed.sideQuestHistory = [];
+        if (!parsed.sideQuests || typeof parsed.sideQuests !== 'object') parsed.sideQuests = null;
+        if (!parsed.mysteryReveals || typeof parsed.mysteryReveals !== 'object') parsed.mysteryReveals = {};
         if (typeof parsed.chaptersPlayedToday !== 'number') parsed.chaptersPlayedToday = 1;
         if (typeof parsed.dailyCurrentChapter !== 'number') parsed.dailyCurrentChapter = 1;
         if (parsed.dailyLockedNextScene === undefined) parsed.dailyLockedNextScene = null;
@@ -8188,6 +8456,7 @@ function advanceToMainScene(nextId) {
         if (parsed.lastCompletedDate === undefined) parsed.lastCompletedDate = null;
         if (typeof parsed.streakCycleId !== 'number') parsed.streakCycleId = 0;
         if (!Array.isArray(parsed.streakRewardClaims)) parsed.streakRewardClaims = [];
+        if (!Array.isArray(parsed.inventory)) parsed.inventory = [];
         if (typeof parsed.randomFindsInChapter !== 'number') parsed.randomFindsInChapter = 0;
         if (!Array.isArray(parsed.seenEncounters)) parsed.seenEncounters = [];
         if (!Array.isArray(parsed.seenWorldEvents)) parsed.seenWorldEvents = [];
@@ -8195,6 +8464,21 @@ function advanceToMainScene(nextId) {
         if (parsed.lastCompletedDate === null && parsed.sceneId !== 'daily_rest') parsed.chaptersPlayedToday = 0;
         if (typeof parsed.chapter6Completed !== 'boolean') parsed.chapter6Completed = false;
         if (typeof parsed.journeyChapterNumber !== 'number') parsed.journeyChapterNumber = 7;
+        if (typeof parsed.totalChaptersCompleted !== 'number') {
+          const currentChapter = Math.max(Number(parsed.activeStoryChapter) || 0, sceneChapterNumber(parsed.pendingNextScene) || sceneChapterNumber(parsed.sceneId) || 0);
+          parsed.totalChaptersCompleted = parsed.chapter6Completed
+            ? Math.max(6, (Number(parsed.journeyChapterNumber) || 7) - 1)
+            : Math.max(0, Math.min(5, currentChapter - 1));
+        }
+        if (!Array.isArray(parsed.oracleFragmentMilestones)) {
+          parsed.oracleFragmentMilestones = [];
+          const earnedMilestones = Math.floor(parsed.totalChaptersCompleted / 6);
+          for (let milestone = 1; milestone <= earnedMilestones; milestone++) {
+            parsed.oracleFragmentMilestones.push(milestone);
+            parsed.inventory.push('oracle_text_fragment');
+          }
+        }
+        parsed.inventory = normalizeInventory(parsed.inventory);
         if (typeof parsed.currentChapterTitle !== 'string') parsed.currentChapterTitle = '';
         if (!Array.isArray(parsed.chapterTitleParts)) parsed.chapterTitleParts = [];
         if (!Array.isArray(parsed.usedChapterTitles)) parsed.usedChapterTitles = [];
@@ -8264,20 +8548,29 @@ function advanceToMainScene(nextId) {
         container.innerHTML = `<p class="text-xs text-indigo-300/60 italic py-2">กระเป๋ายังว่างเปล่า...</p>`;
         return;
       }
-      container.innerHTML = state.inventory.map((itemId, idx) => {
+      const grouped = [];
+      state.inventory.forEach((itemId, idx) => {
+        const entry = grouped.find(item => item.itemId === itemId);
+        if (entry) entry.count += 1;
+        else grouped.push({ itemId, count: 1, firstIndex: idx });
+      });
+      container.innerHTML = grouped.map(({ itemId, count, firstIndex }) => {
         const item = ITEMS_DB[itemId];
         if (!item) return '';
         const badge = item.type === 'consumable'
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-400/20 text-emerald-200 text-[10px]">ใช้ได้</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 text-[10px]">เครื่องราง</span>';
+          : item.type === 'material'
+            ? '<span class="px-1.5 py-0.5 rounded bg-purple-400/20 text-purple-200 text-[10px]">ชิ้นส่วนตำรา</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 text-[10px]">เครื่องราง</span>';
+        const quantity = count > 1 ? '<span class="ml-1 rounded bg-indigo-400/15 px-1.5 py-0.5 text-[10px] font-bold text-indigo-100">×' + count + '</span>' : '';
         return `
-          <button type="button" data-inv-index="${idx}" class="inv-btn w-full text-left p-2.5 rounded-xl bg-slate-900/65 hover:bg-slate-800/90 border border-white/10 hover:border-amber-300/40 transition flex items-center gap-2.5">
+          <button type="button" data-inv-index="${firstIndex}" class="inv-btn w-full text-left p-2.5 rounded-xl bg-slate-900/65 hover:bg-slate-800/90 border border-white/10 hover:border-amber-300/40 transition flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-amber-400/15 border border-amber-300/30 flex items-center justify-center text-amber-300 shrink-0">
               <i data-lucide="${item.icon}" class="w-4 h-4"></i>
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-semibold text-indigo-100 truncate">${item.name}</span>
+                <span class="text-xs font-semibold text-indigo-100 truncate">${item.name}${quantity}</span>
                 ${badge}
               </div>
               <p class="text-[11px] text-indigo-300/75 truncate">${item.desc}</p>
@@ -8449,10 +8742,17 @@ function advanceToMainScene(nextId) {
     }
 
     function analyzeRabbitNumber(st) {
-      const { sp, star, aw, spiritTier, starTier, awarenessTier } = getGaugeTiers(st);
-      const w = st.wisdom || 0;
-      const e = st.empathy || 0;
-      const c = st.courage || 0;
+      const gauge = getGaugeTiers(st);
+      const bias = st.shopProphecyBias || {};
+      const sp = Math.max(0, Math.min(st.maxSpirit || 100, gauge.sp + (Number(bias.spirit) || 0)));
+      const star = gauge.star;
+      const aw = Math.max(1, Math.min(10, gauge.aw + (Number(bias.awareness) || 0)));
+      const spiritTier = sp >= 70 ? 'สูง' : sp >= 35 ? 'ปานกลาง' : 'ต่ำ';
+      const starTier = gauge.starTier;
+      const awarenessTier = aw >= 8 ? 'ลึกซึ้ง' : aw >= 4 ? 'ปานกลาง' : 'เริ่มต้น';
+      const w = (st.wisdom || 0) + (Number(bias.wisdom) || 0);
+      const e = (st.empathy || 0) + (Number(bias.empathy) || 0);
+      const c = (st.courage || 0) + (Number(bias.courage) || 0);
 
       let num = 1;
       let reason = '';
@@ -8725,6 +9025,11 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
     function renderAll() {
       refreshDailyProgress();
       renderTimeTheme();
+      ensureSideQuests();
+      const moonEl = document.getElementById('stat-moon-text');
+      const expEl = document.getElementById('stat-exp-text');
+      if (moonEl) moonEl.textContent = Math.max(0, Number(state.moonBalance) || 0);
+      if (expEl) expEl.textContent = 'Lv.' + (state.characterLevel || 1) + ' • ' + (state.characterExp || 0) + ' EXP';
       const lv = deviceProfile.moonaLevel || 1;
       const plays = deviceProfile.playCount || 1;
       const lvTitle = getDeviceSelfLevelTitle(lv);
@@ -8754,11 +9059,14 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       document.getElementById('reflection-count').textContent = (state.episodeAnalyses || []).length;
 
       renderInventory();
+      renderHunger();
 
       const logEl = document.getElementById('story-log');
       const choicesEl = document.getElementById('choices-container');
+      const sideQuestEl = document.getElementById('side-quest-container');
 
       if (state.ended) {
+        if (sideQuestEl) sideQuestEl.innerHTML = '';
         const ending = ENDINGS_DB[state.ended];
         document.getElementById('header-chapter').textContent = `บทสรุป • ${ending.title}`;
         document.getElementById('scene-badge').textContent = ending.badge;
@@ -8856,7 +9164,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         document.getElementById('btn-copy-profile').addEventListener('click', copyReflectionSummary);
         document.getElementById('btn-play-again').addEventListener('click', resetGame);
       } else {
-        const scene = SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId];
+        const scene = state.sceneId === 'merchant_stall' ? buildMerchantScene() : (SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId]);
         document.getElementById('header-chapter').textContent = state.journeyChapterNumber >= 7 && state.currentChapterTitle ? state.currentChapterTitle : scene.chapter;
         document.getElementById('scene-badge').textContent = scene.badge;
         document.getElementById('scene-title').textContent = scene.title;
@@ -8876,11 +9184,12 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         const memoryDialogue = getMoonMemoryDialogue(state.sceneId);
         const lostMemoryDialogue = consumeLostMemoryNarrative();
         const memoryStory = [memoryDialogue, lostMemoryDialogue].filter(Boolean).map(p => '<p class="text-purple-100/90 italic animate-entry">' + formatMarkdownText(p) + '</p>').join('');
-        const sceneBody = scene.paragraphs.map(p => '<p class="text-indigo-50 animate-entry">' + formatMarkdownText(p) + '</p>').join('') + memoryStory + getStoryMystery(state.sceneId, scene);
+        const sceneBody = scene.paragraphs.map(p => '<p class="text-indigo-50 animate-entry">' + formatMarkdownText(p) + '</p>').join('') + memoryStory + getStoryMystery(state.sceneId, scene) + getRandomEventMystery(state.sceneId, scene);
         logEl.innerHTML = `
           <div class="space-y-2 pb-3 border-b border-white/10">${recentHistory}</div>
           <div class="space-y-3 pt-2">${sceneBody}</div>
         `;
+        if (sideQuestEl) sideQuestEl.innerHTML = renderSideQuestBoard();
         logEl.scrollTop = logEl.scrollHeight;
 
         choicesEl.innerHTML = state.sceneId === 'daily_rest' ? '<div class="rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 text-center text-sm text-amber-100">ครบโควตาเนื้อเรื่องหลัก 2 บทของวันนี้แล้ว<br><span class="text-xs text-indigo-100/70">ความคืบหน้าถูกบันทึกไว้ • กลับมาเล่นต่อได้ในวันถัดไป</span></div>' : scene.choices.map((ch, idx) => {
@@ -8929,6 +9238,11 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       if (state.sceneId === 'daily_rest') { showToast('วันนี้ครบ 2 บทแล้ว กลับมาเล่นต่อได้ในวันพรุ่งนี้'); return; }
       const isRandomEnc = Boolean(RANDOM_ENCOUNTERS[state.sceneId]);
       const isWorldEvent = Boolean(RANDOM_WORLD_EVENTS[state.sceneId]);
+      if (state.sceneId === 'merchant_stall') {
+        const merchantChoice = buildMerchantScene().choices[idx];
+        if (merchantChoice) handleMerchantTrade(merchantChoice);
+        return;
+      }
       const scene = SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId];
       const ch = scene && scene.choices[idx];
       if (!ch) return;
@@ -8946,6 +9260,8 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         return;
       }
 
+      progressSideQuests('decision');
+      if (isRandomEnc || isWorldEvent) progressSideQuests('event');
       recordNarrativeMemory(state.sceneId, scene, ch, isRandomEnc, isWorldEvent);
 
       if (ch.costStar) {
@@ -8958,7 +9274,9 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         const statVal = state[ch.check.stat] || 0;
         const skillBonus = astroCheckBonus(ch.check.stat);
         const total = statVal + roll + skillBonus;
-        const passed = total >= ch.check.target;
+        const hungerPenalty = hungerChallengePenalty();
+        const hiddenTarget = Math.max(2, Math.min(12, ch.check.target + (Number(state.challengeShift) || 0) + hungerPenalty));
+        const passed = total >= hiddenTarget;
         state.logs.push({
           type: 'roll',
           text: `${passed ? '✨ จังหวะนี้เป็นใจให้มูน่า' : '🌙 ครั้งนี้ยังไม่เป็นอย่างหวัง'} ${passed ? ch.check.successMsg : ch.check.failMsg}`
@@ -8981,10 +9299,10 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         if (ch.effects.spirit) state.spirit = Math.max(0, Math.min(state.maxSpirit, state.spirit + ch.effects.spirit));
         if (ch.effects.starlight) state.starlight = Math.max(0, Math.min(state.maxStarlight, state.starlight + ch.effects.starlight));
         if (ch.effects.awareness) state.selfAwareness = Math.max(1, Math.min(10, ((typeof state.selfAwareness === 'number') ? state.selfAwareness : 1) + ch.effects.awareness));
-        if (ch.effects.addItem && !state.inventory.includes(ch.effects.addItem)) {
-          state.inventory.push(ch.effects.addItem);
+        if (ch.effects.addItem) {
+          const added = addInventoryItem(ch.effects.addItem);
           const item = ITEMS_DB[ch.effects.addItem];
-          if (item) showToast('มูน่าได้รับของฝากจากการเดินทางแล้ว');
+          if (added && item) showToast('มูน่าได้รับ ' + item.name + ' จากการเดินทางแล้ว');
         }
         if (ch.effects.addTruth && !state.truths.includes(ch.effects.addTruth)) {
           state.truths.push(ch.effects.addTruth);
@@ -8996,16 +9314,8 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         }
       }
 
-      // NPC มอบของฝากแบบสุ่มให้มูน่า โดยไม่เปิดเผยชนิดไอเทมล่วงหน้า
-      if(isRandomEnc){
-        const giftPool=['tea','lantern_charm','honey_bun','mirror_shard'];
-        if(giftPool.length){
-          const giftedId=giftPool[Math.floor(Math.random()*giftPool.length)];
-          state.inventory.push(giftedId);
-          state.logs.push({type:'system',text:'🎁 '+(scene.title||'เพื่อนร่วมทาง')+' มอบของฝากให้มูน่าเพื่อเป็นกำลังใจในการเดินทาง'});
-          showToast('NPC มอบของฝากให้มูน่าแล้ว');
-        }
-      }
+      // ทุกสถานการณ์สุ่มให้ไอเทมตามสถานที่ ตัวละคร และเนื้อเรื่องของเหตุการณ์
+      if (isRandomEnc || isWorldEvent) grantStoryItemDrop(scene, state.sceneId);
 
       // Unlock healing keyword (20 total)
       if (!Array.isArray(state.healingKeywords)) state.healingKeywords = [];
@@ -9484,6 +9794,42 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       { id: 'shadow_integration', name: 'ผสานด้านเงา', path: 'shadowWalker', tier: 2, maxLevel: 3, costPerLevel: 1, requires: [{ id: 'shadowWalker', level: 2 }], stat: 'courage', bonus: 1, condition: 'awareness5Empathy7', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness 5 และเมตตา 7 ขึ้นไป' },
       { id: 'eclipse_guardian', name: 'ผู้พิทักษ์คราส', path: 'shadowWalker', tier: 3, maxLevel: 3, costPerLevel: 2, requires: [{ id: 'shadow_integration', level: 2 }], stat: 'courage', bonus: 1, condition: 'awareness7', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness อย่างน้อย 7' }
     ];    const STORY_MYSTERY = JSON.parse(`{"1":{"whisper":"เสียงกระซิบจากแนวสนเรียกชื่อมูน่าด้วยน้ำเสียงของปู่โหรา ทั้งที่ไม่มีใครอยู่ตรงนั้น เมื่อหันกลับไป รอยเท้าคู่หนึ่งกลับหันปลายเท้าเข้าหาป่า","clue":"ใต้เปลือกสนมีตราพระจันทร์เสี้ยวซ้อนกันสามชั้น พร้อมข้อความว่า ครั้งนี้อย่าเชื่อแผนที่","shadow":"ในแอ่งน้ำ มูน่าเห็นเงาของตัวเองยืนอยู่ข้างหลัง ทั้งที่ตัวจริงยืนอยู่เพียงลำพัง"},"2":{"whisper":"นาฬิกาทุกเรือนในตลาดเดินไม่ตรงกัน แต่จะหยุดพร้อมกันเมื่อมูน่าเอ่ยชื่อปู่โหรา พ่อค้าบางคนรีบหลบสายตาเหมือนเคยพบเธอมาแล้ว","clue":"บัญชีเก่าบันทึกชื่อมูน่าไว้ก่อนวันที่เธอเกิดหลายสิบปี พร้อมลายมือปู่โหราว่า อย่าให้เธอเห็นฉบับเต็ม","shadow":"เสียงระฆังดังขึ้นจากหอนาฬิกาที่ไม่มีระฆัง"},"3":{"whisper":"ผิวน้ำสะท้อนท้องฟ้าที่ไม่มีดาว แต่กลุ่มดาวรูปกระต่ายกลับปรากฏในน้ำ ทั้งที่บนฟ้าจริงไม่มีอยู่","clue":"เงาสะท้อนขยับช้ากว่ามูน่าหนึ่งจังหวะ และริมฝีปากของมันพูดว่า อย่าตามหาปู่ จงตามหาคนที่ปู่พยายามลืม","shadow":"เสียงจากถ้ำเป็นเสียงของมูน่าเอง แต่พูดถึงเหตุการณ์ที่เธอยังไม่เคยพบ"},"4":{"whisper":"บันทึกการเดินทางของปู่โหราหลายฉบับจบลงด้วยประโยคเดียวกัน แม้วันที่จะต่างกันราวกับเขาเขียนมันซ้ำมาหลายชีวิต","clue":"หน้าสุดท้ายมีลายเซ็นของมูน่าอยู่ใต้คำว่า ผู้เริ่มต้นรอบถัดไป","shadow":"ภาพกระต่ายสองตัวบนเพดานถือเข็มทิศและเศษกระจก ใบหน้าของทั้งคู่ถูกขูดออก"},"5":{"whisper":"เสียงสะท้อนเรียกมูน่าว่า ผู้กลับมา ไม่ใช่ ผู้มาเยือน ประตูทั้งสามบานเผยภาพสถานที่เดียวกันแต่คนละช่วงเวลา","clue":"ผลึกดาราไม่ได้เก็บคำทำนายอนาคต แต่มันเก็บความทรงจำของผู้ที่เคยเลือกเส้นทางนี้มาก่อน และหนึ่งในเสียงนั้นเป็นเสียงของมูน่า","shadow":"บนผนังมีรอยขีดนับจำนวนรอบที่ผ่านไป ตัวเลขถูกลบซ้ำจนอ่านไม่ออก"}} `);
+
+function getMysteryChapterNumber(sceneId) {
+  if (state.chapter6Completed) return Math.max(7, Number(state.journeyChapterNumber) || 7);
+  return Math.max(1, Number(state.activeStoryChapter) || sceneChapterNumber(sceneId) || 1);
+}
+const RANDOM_MYSTERY_LINES = {
+  1: ['มีใครบางคนทิ้งรอยสัญลักษณ์ไว้ก่อนมูน่าจะมาถึง', 'เสียงรอบตัวเงียบลงชั่วครู่ ราวกับโลกกำลังรอฟังคำตอบ'],
+  2: ['ร่องรอยนี้ดูเหมือนถูกสร้างขึ้นเพื่อให้มูน่าพบโดยเฉพาะ', 'สิ่งของชิ้นหนึ่งหันไปทางเดียวกับเข็มทิศ ทั้งที่ไม่มีลม'],
+  3: ['คำบอกเล่าของพยานสองคนขัดแย้งกัน ทั้งคู่กลับจำรายละเอียดเดียวกันได้', 'เงาที่ทอดอยู่บนพื้นไม่ตรงกับตำแหน่งของแสง'],
+  4: ['มีบันทึกเหตุการณ์นี้อยู่ก่อนวันที่มันจะเกิดขึ้น', 'ชื่อของมูน่าปรากฏในหลักฐาน แต่ลายมือไม่ใช่ของปู่โหรา'],
+  5: ['ร่องรอยชิ้นใหม่เชื่อมโยงกับเหตุการณ์ที่มูน่าเคยพบแล้ว', 'บางคนจำมูน่าได้ ทั้งที่เธอยืนยันว่าไม่เคยมาที่นี่'],
+  6: ['ความทรงจำของสถานที่นี้เปลี่ยนไปทุกครั้งที่มูน่าหันกลับมา', 'หลักฐานชิ้นหนึ่งบอกว่ามีคนกำลังแก้ไขเรื่องราวจากเบื้องหลัง'],
+  7: ['เสียงกระซิบเรียกมูน่าว่า ผู้กลับมา และหยุดทันทีเมื่อเธอหันไป', 'เหตุการณ์นี้มีร่องรอยของการเดินทางรอบก่อนซ่อนอยู่'],
+  8: ['บันทึกหลายฉบับเล่าถึงเหตุการณ์เดียวกัน แต่ไม่มีฉบับใดตรงกับความจริงทั้งหมด', 'มีใครบางคนพยายามลบชื่อหนึ่งออกจากความทรงจำของทุกคน'],
+  9: ['ร่องรอยชี้ว่าผู้เฝ้ามองอาจเป็นคนที่มูน่าไว้ใจ', 'สิ่งที่มูน่าจำได้กับสิ่งที่โลกบันทึกไว้เริ่มไม่ตรงกัน'],
+  10: ['หลักฐานทั้งหมดชี้กลับมาที่การตัดสินใจของมูน่าในอดีตที่เธอจำไม่ได้', 'อาจไม่ใช่ปู่โหราที่หายไป แต่อาจเป็นความทรงจำของใครบางคนที่ถูกซ่อนไว้']
+};
+function getRandomEventMystery(sceneId, scene) {
+  if (!RANDOM_ENCOUNTERS[sceneId] && !RANDOM_WORLD_EVENTS[sceneId]) return '';
+  const chapter = getMysteryChapterNumber(sceneId);
+  const tier = Math.min(10, chapter);
+  if (!state.mysteryReveals || typeof state.mysteryReveals !== 'object') state.mysteryReveals = {};
+  const key = sceneId + ':ch' + chapter;
+  if (!Object.prototype.hasOwnProperty.call(state.mysteryReveals, key)) {
+    const lines = RANDOM_MYSTERY_LINES[tier] || RANDOM_MYSTERY_LINES[10];
+    const chance = Math.min(0.92, 0.18 + chapter * 0.065);
+    const hasDeepClue = Math.random() < chance;
+    const clue = lines[Math.floor(Math.random() * lines.length)];
+    state.mysteryReveals[key] = { clue: hasDeepClue ? clue : '', chapter, tier };
+    saveState();
+  }
+  const reveal = state.mysteryReveals[key];
+  const title = scene && scene.title ? ' • ' + scene.title : '';
+  return '<section class="mt-3 rounded-xl border border-fuchsia-300/25 bg-fuchsia-950/35 p-3 text-xs leading-relaxed"><div class="flex items-center justify-between gap-2"><b class="text-fuchsia-200">◈ เงื่อนงำที่ซ่อนอยู่' + title + '</b><span class="shrink-0 rounded-full bg-fuchsia-300/10 px-2 py-0.5 text-[9px] text-fuchsia-100">Mystery ' + tier + '/10</span></div><p class="mt-2 text-purple-100/90">ยิ่งเดินทางลึก ความผิดปกติของเหตุการณ์ยิ่งชัดขึ้น...</p>' + (reveal.clue ? '<p class="mt-2 border-l-2 border-fuchsia-300/50 pl-2 text-fuchsia-100">ร่องรอยที่พบ: ' + reveal.clue + '</p>' : '<p class="mt-2 text-indigo-200/70 italic">ครั้งนี้ยังไม่มีหลักฐานชัดเจน มีเพียงความรู้สึกว่าบางอย่างไม่ปกติ</p>') + '</section>';
+}
+
 function getStoryMystery(sceneId, scene) {
   // เปิดเผยเบาะแสเฉพาะฉากที่เนื้อเรื่องกำหนดไว้เท่านั้น
   const revealScenes = {

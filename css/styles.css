@@ -455,3 +455,247 @@ img {
     display: flex;
   }
 }
+
+
+/* Gen Z / Gen Alpha refresh — visual layer only; game logic and save data stay untouched. */
+:root {
+  --bg-deep: #171027;
+  --bg-card: rgba(38, 27, 63, .84);
+  --gold: #f2d18a;
+  --gold-soft: rgba(242, 209, 138, .14);
+  --indigo-glow: rgba(183, 143, 255, .22);
+  --ui-lilac: #cbb4ff;
+  --ui-mint: #a9f0dc;
+  --ui-pink: #ffb9d2;
+  --ui-ink: #f8f4ff;
+  --panel-radius: 1.25rem;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(123, 83, 177, .34), transparent 38%),
+    radial-gradient(ellipse at 88% 18%, rgba(67, 113, 151, .2), transparent 34%),
+    linear-gradient(155deg, #211633 0%, #151126 52%, #0d1021 100%);
+  color: var(--ui-ink);
+  letter-spacing: .005em;
+}
+
+body.theme-day {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(151, 116, 208, .34), transparent 40%),
+    linear-gradient(155deg, #30234c 0%, #1b1938 55%, #11172d 100%);
+}
+
+.glass-panel {
+  background: linear-gradient(145deg, rgba(52, 38, 82, .91), rgba(25, 25, 54, .91));
+  border: 1px solid rgba(203, 180, 255, .2);
+  border-radius: var(--panel-radius);
+  box-shadow: 0 14px 38px rgba(5, 4, 18, .3), inset 0 1px 0 rgba(255,255,255,.07);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+header.glass-panel {
+  border-color: rgba(242, 209, 138, .24);
+  background: linear-gradient(105deg, rgba(54, 38, 82, .96), rgba(30, 29, 62, .94));
+}
+
+header h1, #scene-title {
+  letter-spacing: -.025em;
+}
+
+button {
+  border-radius: .9rem;
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease, background .18s ease;
+}
+
+button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 3px solid rgba(203, 180, 255, .85);
+  outline-offset: 3px;
+}
+
+header.glass-panel button,
+#btn-rabbit-num,
+#btn-astrolabe {
+  border-color: rgba(203, 180, 255, .25);
+  box-shadow: 0 4px 14px rgba(9, 7, 28, .16);
+}
+
+header.glass-panel button:hover:not(:disabled),
+#btn-rabbit-num:hover,
+#btn-astrolabe:hover {
+  transform: translateY(-2px);
+  border-color: rgba(203, 180, 255, .58);
+  box-shadow: 0 8px 22px rgba(164, 127, 230, .16);
+}
+
+.choice-btn {
+  position: relative;
+  border: 1px solid rgba(203, 180, 255, .24) !important;
+  border-radius: 1rem !important;
+  background: linear-gradient(110deg, rgba(77, 57, 112, .72), rgba(39, 43, 82, .78)) !important;
+  color: #fbf8ff !important;
+  box-shadow: 0 5px 16px rgba(8, 7, 24, .16);
+  font-weight: 600;
+}
+
+.choice-btn:hover:not(:disabled) {
+  background: linear-gradient(110deg, rgba(103, 75, 146, .88), rgba(48, 66, 112, .9)) !important;
+  border-color: rgba(242, 209, 138, .68) !important;
+  box-shadow: 0 9px 24px rgba(143, 107, 207, .2);
+}
+
+.choice-btn:disabled {
+  opacity: .55;
+}
+
+#scene-image {
+  filter: saturate(1.08) contrast(1.02);
+}
+
+#story-log {
+  color: #f2edff;
+  line-height: 1.85;
+}
+
+#choices-header {
+  color: var(--gold);
+}
+
+#side-quest-container {
+  min-width: 0;
+}
+
+#side-quest-container .glass-panel,
+#side-quest-container > div {
+  border-radius: 1.1rem;
+}
+
+#inventory-list > *,
+#moona-food-shop > *,
+#astro-skill-tree > * {
+  border-radius: 1rem;
+}
+
+#inventory-list button,
+#moona-food-shop button,
+#astro-skill-tree button {
+  min-height: 2.75rem;
+}
+
+#stat-moon-text {
+  color: #ffe4a6;
+  font-variant-numeric: tabular-nums;
+}
+
+#stat-exp-text,
+#stat-hunger-text,
+#stat-spirit-text,
+#stat-star-text,
+#stat-awareness-text {
+  font-variant-numeric: tabular-nums;
+}
+
+#stat-spirit-bar,
+#stat-star-bar,
+#stat-awareness-bar,
+#stat-hunger-bar {
+  border-radius: 999px;
+  box-shadow: 0 0 12px currentColor;
+}
+
+details.glass-panel > summary {
+  min-height: 2.75rem;
+  border-radius: .85rem;
+}
+
+details.glass-panel[open] > summary {
+  color: #fff1c9;
+}
+
+#natal-form input {
+  min-height: 2.75rem;
+  border-radius: .8rem;
+  border-color: rgba(203, 180, 255, .28);
+}
+
+#modal-overlay > .glass-panel {
+  border-color: rgba(203, 180, 255, .35);
+  box-shadow: 0 24px 80px rgba(0,0,0,.55);
+}
+
+#toast {
+  border: 1px solid rgba(203, 180, 255, .3);
+  border-radius: 1rem;
+  box-shadow: 0 12px 36px rgba(0,0,0,.35);
+}
+
+@media (min-width: 1024px) {
+  body > .relative.z-10 {
+    max-width: 78rem;
+  }
+  main {
+    gap: 1.15rem;
+  }
+  main > aside {
+    position: sticky;
+    top: 1rem;
+    max-height: calc(100svh - 2rem);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(203,180,255,.3) transparent;
+    padding-right: .15rem;
+  }
+}
+
+@media (max-width: 639px) {
+  header.glass-panel {
+    background: linear-gradient(145deg, rgba(54, 38, 82, .97), rgba(27, 27, 57, .97));
+  }
+  header.glass-panel > div:last-child {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  header.glass-panel button {
+    min-height: 2.8rem;
+    border-radius: .85rem;
+    font-size: .72rem;
+  }
+  main > section > .glass-panel:first-child {
+    border-radius: 1.2rem;
+  }
+  #story-log {
+    max-height: min(44svh, 24rem);
+    min-height: 10rem;
+  }
+  #choices-container {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .choice-btn {
+    min-height: 3.6rem;
+    padding: .9rem 1rem;
+    font-size: .9rem;
+  }
+  #side-quest-container {
+    margin-top: .1rem;
+  }
+  #inventory-list {
+    gap: .55rem;
+  }
+  main > aside > section,
+  main > section > div {
+    border-radius: 1.15rem;
+  }
+}
+
+@media (max-width: 380px) {
+  header.glass-panel > div:last-child {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  button:active:not(:disabled), .choice-btn:active:not(:disabled) {
+    transform: scale(.985);
+  }
+}
