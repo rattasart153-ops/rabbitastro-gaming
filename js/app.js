@@ -8816,111 +8816,94 @@ function advanceToMainScene(nextId) {
       };
     }
 
-    function buildSelfDiscoveryProfile(st) {
-      const w = st.wisdom || 0;
-      const e = st.empathy || 0;
-      const c = st.courage || 0;
-      const maxVal = Math.max(w, e, c);
-      const minVal = Math.min(w, e, c);
-      const isBalanced = (maxVal - minVal) <= 1;
+    // The River of Mind: interpret choices as possible inner currents, never fixed personality labels.
+    const RIVER_CURRENTS = [
+      { id:'freedom', title:'กระแสแห่งอิสรภาพ', words:/อิสระ|เสรี|เปลี่ยนเส้นทาง|ทางเลือก|ข้อจำกัด|ผูกมัด|กรอบ|เป็นตัวเอง/, drive:'ความต้องการมีพื้นที่กำหนดทิศทางชีวิตด้วยตัวเอง', fear:'ความกลัวว่าอิสรภาพอาจมีราคาคือการสูญเสียความมั่นคงหรือความผูกพัน', value:'การได้เลือกด้วยตัวเอง โดยไม่ละเลยสิ่งที่ยังมีความหมาย' },
+      { id:'attachment', title:'สายใยใต้ผิวน้ำ', words:/ผูกพัน|คนรัก|ครอบครัว|เพื่อน|อยู่ข้าง|จากลา|สูญเสีย|ความสัมพันธ์|คิดถึง/, drive:'ความต้องการรักษาความสัมพันธ์และสิ่งที่มีความหมาย', fear:'ความกลัวว่าการเปลี่ยนแปลงหรือการพูดความจริงจะทำให้บางอย่างแตกสลาย', value:'ความผูกพันที่ยังเหลือพื้นที่ให้แต่ละคนเติบโต' },
+      { id:'responsibility', title:'ภาระที่มีความหมาย', words:/รับผิดชอบ|หน้าที่|สัญญา|ภาระ|ดูแล|ช่วยเหลือ|แบก|ต้องทำ/, drive:'ความต้องการรับผิดชอบต่อสิ่งที่ตัวเองให้ความสำคัญ', fear:'ความกลัวว่าหากวางภาระลง จะกลายเป็นคนที่ทอดทิ้งหรือทำให้ใครผิดหวัง', value:'ความรับผิดชอบที่ไม่จำเป็นต้องแลกด้วยการละทิ้งตัวเอง' },
+      { id:'judgment', title:'สายตาที่อยู่ในใจ', words:/ตัดสิน|สายตาคนอื่น|ยอมรับ|คาดหวัง|ผิดหวัง|ถูกมอง|พิสูจน์ตัวเอง/, drive:'ความต้องการได้รับการยอมรับโดยไม่ต้องซ่อนตัวตนทั้งหมด', fear:'ความกลัวว่าจะถูกตัดสิน หากคนอื่นเห็นความต้องการที่แท้จริง', value:'การเป็นตัวเองโดยไม่ใช้สายตาคนอื่นเป็นเครื่องตัดสินคุณค่า' },
+      { id:'certainty', title:'ความกลัวในหมอก', words:/แน่นอน|มั่นใจ|คำตอบ|ความชัดเจน|ไม่รู้|ลังเล|เสี่ยง|คาดเดา|ตัดสินใจไม่ได้/, drive:'ความต้องการเห็นทิศทางที่พอไว้วางใจได้', fear:'ความกลัวการเลือกผิด และการต้องรับมือกับผลลัพธ์ที่ยังคาดเดาไม่ได้', value:'ความชัดเจนที่เกิดจากการสำรวจ ไม่ใช่การรอให้ทุกอย่างรับประกัน' },
+      { id:'vulnerability', title:'เกราะที่เคยปกป้อง', words:/เปิดใจ|ความจริง|ความลับ|อ่อนแอ|กลัว|เจ็บปวด|ปกป้อง|ไว้ใจ/, drive:'ความต้องการได้รับความเข้าใจโดยไม่ต้องสวมเกราะตลอดเวลา', fear:'ความกลัวว่าจะเจ็บซ้ำ หากเปิดเผยส่วนที่เปราะบาง', value:'ความปลอดภัยที่เกิดจากการเลือกเปิดใจอย่างมีขอบเขต' },
+      { id:'change', title:'ทางน้ำที่กำลังเปลี่ยน', words:/เปลี่ยน|เริ่มใหม่|เติบโต|ก้าวต่อ|หยุด|รอ|ทบทวน|เริ่มต้น/, drive:'ความต้องการเติบโตและไม่หยุดอยู่กับสิ่งที่ไม่ตอบโจทย์แล้ว', fear:'ความกลัวว่าการเปลี่ยนทางจะทำให้สิ่งที่สร้างมาสูญเปล่า', value:'การรักษาสิ่งสำคัญไว้ พร้อมอนุญาตให้วิธีเดินทางเปลี่ยนได้' },
+      { id:'control', title:'ความพยายามควบคุมกระแส', words:/ควบคุม|วางแผน|เหตุผล|ข้อมูล|ตรวจสอบ|ระวัง|เตรียมพร้อม|จัดการ/, drive:'ความต้องการสร้างความเข้าใจและเตรียมตัวให้พร้อม', fear:'ความกลัวความไม่แน่นอนที่อยู่นอกเหนือการควบคุม', value:'การแยกให้ออกว่าอะไรควบคุมได้ และอะไรควรรับรู้แล้วปล่อยให้เป็นไป' }
+    ];
 
-      let archetypeTitle = 'สายสมดุลไวบ์ดีแห่งผืนฟ้า';
-      let archetypeDesc = 'คุณบาลานซ์ทั้งเหตุผล ความอ่อนโยน และความกล้าได้ลงตัวมาก ทำให้เห็นภาพรวมของชีวิตแบบไม่ทิ้งความรู้สึกของใครไว้ข้างหลัง';
-      let shiningStar = 'สกิลการปรับตัวและเลือกโหมดรับมือให้เข้ากับแต่ละสถานการณ์ได้เนียนกริบ';
-      let blindSpot = 'บางทีการพยายามบาลานซ์ทุกอย่างอาจทำให้เปลืองแบตใจเกินไป ลองอนุญาตให้ตัวเองเอนเอียงตามใจตัวเองดูบ้างก็ได้นะ';
-      let reflectionQuestion = 'ช่วงนี้มีเรื่องอะไรที่คุณพยายามทำให้ลงตัวเพื่อทุกคน จนลืมถามตัวเองว่าเราแฮปปี้ไหมอยู่หรือเปล่า?';
+    function detectRiverCurrents(text) {
+      const source = String(text || '');
+      return RIVER_CURRENTS.filter(item => item.words.test(source));
+    }
 
-      if (!isBalanced) {
-        if (e >= w && e >= c) {
-          archetypeTitle = 'สายฮีลใจผู้รับฟังแห่งแสงดาว';
-          archetypeDesc = 'หัวใจคุณเซนซิทีฟกับความรู้สึกคนรอบข้างมาก มักเลือกปลอบ รับฟัง และเป็นเซฟโซนให้คนอื่นก่อนเสมอ';
-          shiningStar = 'สกิล Empathy ตัวตึง ที่ทำให้คนอยู่ใกล้รู้สึกอุ่นใจและกล้าเปิดใจเล่าความจริง';
-          blindSpot = 'คุณอาจเผลอแบกความเครียดของคนอื่นมาไว้กับตัว จนลืมขีดเส้นแบ่งเพื่อดูแลใจตัวเอง';
-          reflectionQuestion = 'วันนี้คุณใจดีกับตัวเองเท่ากับที่ใจดีกับคนอื่นแล้วหรือยัง?';
-        } else if (w >= e && w >= c) {
-          archetypeTitle = 'นักถอดรหัสใจและจักรวาล';
-          archetypeDesc = 'คุณมองโลกด้วยความสงสัยใคร่รู้และตรรกะ ชอบแกะเหตุและผลเบื้องหลังปัญหา เพื่อหาทางออกที่เวิร์กที่สุด';
-          shiningStar = 'ความรอบคอบและการจับแพตเทิร์นที่คนอื่นมองข้าม ทำให้รับมือกับความสับสนได้ดีมาก';
-          blindSpot = 'บางครั้งการคิดวิเคราะห์เยอะเกินไปอาจทำให้ติดลูปโอเวอร์ธิงก์ จนลังเลที่จะลองก้าวแรก';
-          reflectionQuestion = 'มีเรื่องไหนที่คุณมัวแต่คิดหาแผนที่เพอร์เฟกต์ จนยังไม่กล้ากดปุ่มเริ่มสักทีไหม?';
-        } else {
-          archetypeTitle = 'สายลุยจุดไฟในคืนมืด';
-          archetypeDesc = 'คุณเป็นสายลงมือทำจริง กล้าชนกับความไม่แน่นอน และพร้อมออกหน้าซัพพอร์ตหรือนำทางเวลาสถานการณ์ตึง';
-          shiningStar = 'ความเด็ดเดี่ยวและความกล้าที่เปลี่ยนความกังวลให้กลายเป็นแอ็กชันได้ทันที';
-          blindSpot = st.spirit < 60
-            ? 'คุณลุยหนักมากจนแบตใจลดฮวบ อย่าลืมว่าแม้แต่ตัวเอกที่เก่งที่สุดก็ต้องกดพักชาร์จพลังนะ'
-            : 'บางทีความเร็วในการพุ่งไปข้างหน้าอาจทำให้พลาดฟังเสียงเบาๆ ของตัวเองและคนรอบข้าง';
-          reflectionQuestion = 'ถ้าลองลดสปีดลงสักนิดในวันนี้ คุณอยากหยุดสังเกตอะไรที่เคยวิ่งผ่านไป?';
-        }
-      }
-
-      const decisionStyle = (st.usedAstrolabeCount || 0) > 0
-        ? 'คุณรู้จักเช็กข้อมูลและขอทริคก่อนตัดสินใจ (ใช้เข็มทิศดารา ' + st.usedAstrolabeCount + ' ครั้ง)'
-        : 'คุณเชื่อมั่นในเซนส์และมุมมองของตัวเองแบบไม่พึ่งคำใบ้เลย';
-
-      const careStyle = (st.usedItemsCount || 0) > 0
-        ? 'แถมรู้จักหยุดเติมเอเนอร์จี้ให้ตัวเองในจังหวะที่พอดีด้วย'
-        : 'และมีความอึดสูงมากในการลุยต่อด้วยพลังใจที่มีอยู่';
-
+    function buildRiverReading(scene, choice) {
+      const source = [scene && scene.title, scene && scene.location, scene && scene.mood,
+        ...(scene && Array.isArray(scene.paragraphs) ? scene.paragraphs : []),
+        choice && choice.label, choice && choice.log,
+        choice && choice.playerInsight && choice.playerInsight.text].filter(Boolean).join(' ');
+      const currents = detectRiverCurrents(source);
+      const primary = currents[0] || {
+        id:'self-listening', title:'กระแสที่ยังไม่มีชื่อ',
+        drive:'ความต้องการเข้าใจสิ่งที่เกิดขึ้น ก่อนจะเลือกก้าวต่อไป',
+        fear:'ความไม่แน่ใจว่าการเลือกครั้งนี้จะพาสิ่งสำคัญบางอย่างเปลี่ยนไปหรือไม่',
+        value:'ความซื่อตรงต่อตัวเองและการมองเห็นผลกระทบต่อคนรอบข้าง'
+      };
+      const secondary = currents[1] || null;
       return {
-        archetypeTitle,
-        archetypeDesc,
-        shiningStar,
-        blindSpot,
-        decisionStyle: decisionStyle + ' ' + careStyle,
-        reflectionQuestion
+        primary, secondary,
+        drive:primary.drive,
+        resistance:primary.fear,
+        value:primary.value,
+        tension:secondary
+          ? 'อาจมีกระแสอีกด้านหนึ่งดึงอยู่พร้อมกัน: ' + secondary.drive + ' ขณะที่คุณก็อาจกลัวว่า' + secondary.fear
+          : 'ลองสังเกตว่าความต้องการนี้กำลังชนกับความกลัวหรือความผูกพันอะไรอยู่หรือไม่'
       };
     }
 
+    function buildSelfDiscoveryProfile(st) {
+      const rows = Array.isArray(st.episodeAnalyses) ? st.episodeAnalyses : [];
+      const counts = {};
+      rows.forEach(row => (row.riverCurrents || []).forEach(id => { counts[id] = (counts[id] || 0) + 1; }));
+      const ranked = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+      const dominant = RIVER_CURRENTS.find(item => item.id === (ranked[0] && ranked[0][0]));
+      const secondary = RIVER_CURRENTS.find(item => item.id === (ranked[1] && ranked[1][0]));
+      const recent = rows.length ? rows[rows.length - 1] : null;
+      const archetypeTitle = dominant ? 'สายน้ำที่กำลังสำรวจ: ' + dominant.title : 'ผู้เริ่มฟังกระแสใต้ผิวน้ำ';
+      const archetypeDesc = rows.length
+        ? 'การเดินทางนี้ไม่ได้บอกว่าคุณเป็นคนแบบไหนตายตัว แต่มันเผยให้เห็นรูปแบบการตอบสนองบางอย่าง เมื่อความต้องการ ความกลัว และสิ่งที่มีความหมายมาพบกัน รูปแบบเหล่านี้เปลี่ยนได้เมื่อบริบทและความเข้าใจเปลี่ยนไป'
+        : 'ยังไม่มีคำตอบมากพอให้เห็นรูปแบบของสายน้ำ ลองเดินทางและเลือกตามสิ่งที่คุณรู้สึกจริง โดยไม่ต้องเลือกให้ดูดี';
+      const shiningStar = dominant
+        ? 'สิ่งที่คุณอาจกำลังพยายามรักษาไว้: ' + dominant.value
+        : 'ยังเร็วเกินไปที่จะสรุปว่าคุณกำลังรักษาสิ่งใดไว้';
+      const blindSpot = dominant
+        ? 'แรงต้านที่อาจทำงานอยู่: ' + dominant.fear + ' ลองถามว่ามันกำลังปกป้องอะไร และการปกป้องนั้นมีต้นทุนอะไรบ้าง'
+        : 'ลองสังเกตว่ามีเรื่องใดที่คุณยังไม่อยากมองตรง ๆ หรือไม่ โดยไม่ต้องรีบหาคำตอบ';
+      const decisionStyle = secondary
+        ? 'มีแรงสองด้านปรากฏร่วมกัน: ' + dominant.drive + ' และ ' + secondary.drive
+        : dominant ? 'กระแสที่ปรากฏบ่อย: ' + dominant.drive : 'รูปแบบการเลือกยังอยู่ระหว่างก่อตัว';
+      const reflectionQuestion = recent
+        ? 'ถ้าไม่ต้องพิสูจน์ตัวเองให้ใครเห็น คุณยังอยากเลือกแบบเดิมไหม? ถ้ายังอยากเลือก คุณกำลังเลือกเพราะรักสิ่งนั้น หรือเพราะกลัวเสียมันไป?'
+        : 'มีความต้องการอะไรที่คุณยังไม่กล้ายอมรับ แม้ไม่มีใครกำลังตัดสินคุณอยู่?';
+      return { archetypeTitle, archetypeDesc, shiningStar, blindSpot, decisionStyle, reflectionQuestion, dominantCurrent:dominant && dominant.id, secondaryCurrent:secondary && secondary.id };
+    }
+
     function buildEpisodeAnalysis(scene, ch, isRandomEnc, isWorldEvent, stepNum) {
-      let title = '';
-      let text = '';
-      let styleTag = 'สมดุล';
-
-      if (ch.playerInsight) {
-        title = ch.playerInsight.title;
-        text = ch.playerInsight.text;
-      } else {
-        const eff = ch.effects || {};
-        if ((eff.wisdom || 0) > 0) {
-          styleTag = 'สายปัญญาโหร';
-          title = 'นักวิเคราะห์เหตุและผล';
-          text = 'คุณเลือกใช้สติและการสังเกตเพื่อทำความเข้าใจสถานการณ์ก่อนลงมือทำ สะท้อนว่าคุณชอบความชัดเจนและมองหาทางออกที่เป็นระบบ';
-        } else if ((eff.empathy || 0) > 0) {
-          styleTag = 'สายเมตตาฮีลใจ';
-          title = 'ผู้รับฟังและโอบกอดความรู้สึก';
-          text = 'คุณให้ความสำคัญกับความรู้สึกของตัวเองและคนรอบข้างเป็นอันดับแรก สะท้อนความอ่อนโยนและพลังใจที่พร้อมซัพพอร์ตผู้อื่น';
-        } else if ((eff.courage || 0) > 0) {
-          styleTag = 'สายความกล้าลุย';
-          title = 'ผู้กล้าก้าวออกจากคอมฟอร์ตโซน';
-          text = 'คุณตัดสินใจเดินหน้าและรับมือกับความท้าทายตรงหน้าโดยไม่ลังเล สะท้อนความเด็ดเดี่ยวและพร้อมเรียนรู้จากการลงมือทำ';
-        } else if ((eff.awareness || 0) > 0 || (eff.spirit || 0) > 0) {
-          styleTag = 'สายดูแลใจตัวเอง';
-          title = 'ผู้รู้จักจังหวะชาร์จพลังและทบทวนใจ';
-          text = 'คุณเลือกชะลอจังหวะเพื่อฟังเสียงภายในและเติมแบตใจให้ตัวเอง สะท้อนการรู้จักดูแลขอบเขตและพลังงานชีวิต';
-        } else if ((eff.starlight || 0) > 0) {
-          styleTag = 'สายเชื่อมโยงสัญชาตญาณ';
-          title = 'ผู้เปิดรับแรงบันดาลใจรอบตัว';
-          text = 'คุณเลือกเก็บเกี่ยวพลังงานและโอกาสจากสิ่งแวดล้อมรอบข้าง เพื่อเตรียมพร้อมสำหรับก้าวถัดไป';
-        } else {
-          title = 'ผู้เรียนรู้จากทุกสถานการณ์';
-          text = 'ทุกการเลือกแม้ในจังหวะเร่งรีบหรือลังเล ล้วนสะท้อนวิธีที่คุณตอบสนองต่อแรงกดดันในชีวิตจริง';
-        }
-      }
-
-      const eff = ch.effects || {};
-      if ((eff.wisdom || 0) > 0) styleTag = 'ปัญญาโหร';
-      else if ((eff.empathy || 0) > 0) styleTag = 'เมตตา';
-      else if ((eff.courage || 0) > 0) styleTag = 'ความกล้า';
-      else if ((eff.awareness || 0) > 0) styleTag = 'เข้าใจตัวเอง';
-
+      const river = buildRiverReading(scene, ch);
+      const label = ch && ch.label ? ch.label : 'การตัดสินใจครั้งนี้';
+      const currents = detectRiverCurrents([
+        scene && scene.title, scene && scene.location, scene && scene.mood,
+        ...(scene && Array.isArray(scene.paragraphs) ? scene.paragraphs : []),
+        label, ch && ch.log, ch && ch.playerInsight && ch.playerInsight.text
+      ].filter(Boolean).join(' '));
+      const title = river.primary.title;
+      const text = 'สิ่งที่เห็นบนผิวน้ำ: คุณเลือก' + label + ' ในสถานการณ์นี้ '
+        + 'แรงขับที่อาจอยู่ข้างใต้คือ ' + river.drive + ' '
+        + 'ขณะเดียวกันอาจมีแรงต้านจาก ' + river.resistance + ' '
+        + river.tension + ' '
+        + 'สิ่งที่การเลือกนี้อาจพยายามรักษาไว้คือ ' + river.value
+        + ' นี่เป็นเพียงสมมติฐานให้ลองตรวจสอบกับประสบการณ์ของตัวเอง ไม่ใช่ข้อสรุปว่าคุณเป็นคนแบบใด';
       return {
-        step: stepNum,
-        sceneTitle: scene.title,
-        choiceLabel: ch.label,
-        styleTag,
-        title,
-        text
+        step:stepNum, sceneTitle:scene && scene.title || 'เหตุการณ์ระหว่างทาง',
+        choiceLabel:label, styleTag:'The River of Mind', title, text,
+        riverCurrents:currents.map(item => item.id),
+        riverDrive:river.drive, riverResistance:river.resistance, riverValue:river.value
       };
     }
 
