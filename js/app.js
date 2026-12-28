@@ -9096,22 +9096,22 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
             <div class="p-3.5 rounded-xl bg-slate-950/55 border border-cyan-300/30 space-y-2">
               <div class="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                 <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                เส้นทางที่สะท้อนตัวตนของคุณ: ${profile.archetypeTitle}
+                กระแสที่เริ่มปรากฏในการเดินทาง: ${profile.archetypeTitle}
               </div>
               <p class="text-xs text-indigo-100 leading-relaxed">${profile.archetypeDesc}</p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
                 <div class="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-400/25">
-                  <div class="font-semibold text-emerald-200">⭐ สกิลตัวตึงของคุณ</div>
+                  <div class="font-semibold text-emerald-200">สิ่งที่คุณอาจกำลังรักษาไว้</div>
                   <p class="text-indigo-100/90 mt-0.5 leading-relaxed">${profile.shiningStar}</p>
                 </div>
                 <div class="p-2.5 rounded-lg bg-rose-500/10 border border-rose-400/25">
-                  <div class="font-semibold text-rose-200">🌙 จุดที่ควรฮีลเพิ่ม</div>
+                  <div class="font-semibold text-rose-200">แรงต้านที่อาจกำลังปกป้องคุณ</div>
                   <p class="text-indigo-100/90 mt-0.5 leading-relaxed">${profile.blindSpot}</p>
                 </div>
               </div>
-              <p class="text-xs text-indigo-200/90"><strong class="text-amber-200">สไตล์การเล่นของคุณ:</strong> ${profile.decisionStyle}</p>
+              <p class="text-xs text-indigo-200/90"><strong class="text-amber-200">แรงขับที่ปรากฏ:</strong> ${profile.decisionStyle}</p>
               <div class="p-2.5 rounded-lg bg-amber-400/10 border border-amber-300/30 text-xs text-amber-100 italic">
-                🌙 ถ้อยคำที่อาจอยากเก็บไว้: "${profile.reflectionQuestion}"
+                🌙 คำถามที่อาจพากลับมาฟังตัวเอง: "${profile.reflectionQuestion}"
               </div>
             </div>
 
@@ -9167,7 +9167,16 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         const memoryDialogue = getMoonMemoryDialogue(state.sceneId);
         const lostMemoryDialogue = consumeLostMemoryNarrative();
         const memoryStory = [memoryDialogue, lostMemoryDialogue].filter(Boolean).map(p => '<p class="text-purple-100/90 italic animate-entry">' + formatMarkdownText(p) + '</p>').join('');
-        const sceneBody = scene.paragraphs.map(p => '<p class="text-indigo-50 animate-entry">' + formatMarkdownText(p) + '</p>').join('') + memoryStory + getStoryMystery(state.sceneId, scene) + getRandomEventMystery(state.sceneId, scene);
+        const riverScene = buildRiverReading(scene, null);
+        const riverPanel = `
+          <section class="mt-3 rounded-xl border border-violet-300/25 bg-violet-950/35 p-3 space-y-1.5">
+            <div class="flex items-center gap-2 text-[11px] font-bold text-violet-200"><span>≈</span> ใต้ผิวน้ำ • The River of Mind</div>
+            <p class="text-xs leading-relaxed text-indigo-100/90"><strong class="text-violet-200">แรงขับที่อาจซ่อนอยู่:</strong> ${riverScene.drive}</p>
+            <p class="text-xs leading-relaxed text-indigo-100/85"><strong class="text-violet-200">แรงต้านที่อาจกำลังทำงาน:</strong> ${riverScene.resistance}</p>
+            <p class="text-xs leading-relaxed text-indigo-100/85"><strong class="text-violet-200">สิ่งที่อาจกำลังพยายามรักษา:</strong> ${riverScene.value}</p>
+            <p class="text-[10px] italic text-violet-200/65">นี่เป็นเพียงมุมมองหนึ่ง ลองตรวจสอบกับความรู้สึกจริงของตัวเอง</p>
+          </section>`;
+        const sceneBody = scene.paragraphs.map(p => '<p class="text-indigo-50 animate-entry">' + formatMarkdownText(p) + '</p>').join('') + memoryStory + getStoryMystery(state.sceneId, scene) + getRandomEventMystery(state.sceneId, scene) + riverPanel;
         logEl.innerHTML = `
           <div class="space-y-2 pb-3 border-b border-white/10">${recentHistory}</div>
           <div class="space-y-3 pt-2">${sceneBody}</div>
