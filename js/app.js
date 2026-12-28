@@ -8786,33 +8786,44 @@ function advanceToMainScene(nextId) {
         reason = `จังหวะสตาร์ตของการเดินทาง (รู้จักตัวเอง ระดับ ${aw}/10) ที่พร้อมเปิดทางใหม่ให้ตัวเองแบบเฟรชๆ`;
       }
 
-      const behavior = RABBIT_BEHAVIORS_9.find(b => b.num === num) || RABBIT_BEHAVIORS_9[0];
+      const baseBehavior = RABBIT_BEHAVIORS_9.find(b => b.num === num) || RABBIT_BEHAVIORS_9[0];
+      const riverProfile = buildSelfDiscoveryProfile(st);
+      const riverCurrent = RIVER_CURRENTS.find(item => item.id === riverProfile.dominantCurrent);
+      const riverDrive = riverCurrent
+        ? riverCurrent.drive
+        : 'ความต้องการทำความเข้าใจสิ่งที่มีความหมายกับตัวเอง';
+      const riverResistance = riverCurrent
+        ? riverCurrent.fear
+        : 'ความไม่แน่ใจว่าการเลือกจะเปลี่ยนแปลงสิ่งสำคัญอย่างไร';
+      const riverValue = riverCurrent
+        ? riverCurrent.value
+        : 'ความซื่อตรงต่อความรู้สึกและการเลือกของตัวเอง';
 
-      const spiritProphecy = spiritTier === 'สูง'
-        ? 'แบตใจเต็มเปี่ยม พร้อมรับมือทุกชาเลนจ์ที่เข้ามา'
+      const spiritContext = spiritTier === 'ต่ำ'
+        ? 'พลังใจที่ลดลงอาจกำลังบอกว่าคุณใช้แรงไปกับบางสิ่งมากเกินกว่าที่ตัวเองมีในตอนนี้'
         : spiritTier === 'ปานกลาง'
-          ? 'แบตใจยังประคองไหว แต่อย่าลืมแบ่งเวลาพักเบรกบ้างนะ'
-          : 'แบตใจใกล้หมดแล้ว ช่วงนี้อ่อนโยนกับตัวเองและตัดเรื่องที่ไม่จำเป็นออกบ้าง';
+          ? 'คุณยังประคองสิ่งต่าง ๆ ไหว แต่อาจต้องสังเกตว่ากำลังฝืนตรงไหนอยู่หรือไม่'
+          : 'พลังใจที่มีอยู่ช่วยให้คุณมองสิ่งที่กำลังเผชิญได้กว้างขึ้น แต่ไม่จำเป็นต้องเข้มแข็งตลอดเวลา';
 
-      const starProphecy = starTier === 'สูง'
-        ? 'เซนส์และอินเนอร์ข้างในสว่างมาก มองเห็นโอกาสใหม่ๆ ได้ไว'
+      const starContext = starTier === 'ต่ำ'
+        ? 'แรงบันดาลใจอาจยังไม่ชัด ไม่จำเป็นต้องรีบตัดสินใจในวันที่มองไม่เห็นทาง'
         : starTier === 'ปานกลาง'
-          ? 'มีแรงบันดาลใจพอสำหรับก้าวต่อไป แค่เลือกใช้ให้ถูกจังหวะ'
-          : 'พลังดาวเริ่มน้อย เป็นสัญญาณให้หยุดพักรับแรงบันดาลใจจากสิ่งรอบตัวก่อน';
-
-      const awarenessProphecy = awarenessTier === 'ลึกซึ้ง'
-        ? 'คุณเข้าใจความต้องการและขอบเขตของตัวเองชัดมาก คำทำนายเลยชี้ไปที่การลงมือสร้างทางของตัวเอง'
-        : awarenessTier === 'ปานกลาง'
-          ? 'คุณเริ่มเห็นแพตเทิร์นความคิดของตัวเองชัดขึ้นเรื่อยๆ แล้ว'
-          : 'คุณเพิ่งเริ่มสำรวจตัวเอง ยังมีมุมเจ๋งๆ อีกเพียบที่รอให้ค้นพบระหว่างทาง';
+          ? 'คุณอาจเริ่มเห็นทางเลือกบางส่วน แม้ภาพทั้งหมดจะยังไม่ปรากฏ'
+          : 'มีพื้นที่ให้ทดลองทางเลือกใหม่ แต่อย่าลืมตรวจสอบว่าทางนั้นยังตรงกับสิ่งที่คุณต้องการจริงหรือไม่';
 
       return {
-        ...behavior,
+        ...baseBehavior,
+        trait: riverCurrent ? riverCurrent.title : 'กระแสที่กำลังเรียนรู้',
+        behavior: riverDrive + ' ขณะเดียวกัน ' + riverResistance + ' สิ่งที่อาจกำลังพยายามรักษาไว้คือ ' + riverValue,
         reason,
         spiritTier,
         starTier,
         awarenessTier,
-        overallProphecy: `${spiritProphecy} ขณะเดียวกัน ${starProphecy} และ${awarenessProphecy}`
+        overallProphecy: 'สิ่งที่กำลังขับเคลื่อนคุณอาจเป็น ' + riverDrive + ' '
+          + 'แต่ก็อาจมีแรงต้านจาก ' + riverResistance + ' '
+          + 'ระดับพลังใจในตอนนี้: ' + spiritContext + ' '
+          + 'จังหวะและโอกาส: ' + starContext + ' '
+          + 'ลองถามตัวเองว่า หากไม่ต้องพิสูจน์อะไรกับใคร คุณยังต้องการสิ่งเดิมอยู่ไหม?'
       };
     }
 
