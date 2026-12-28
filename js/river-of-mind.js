@@ -131,6 +131,43 @@
   if (typeof window.buildEpisodeAnalysis === 'function') window.buildEpisodeAnalysis = buildEpisodeAnalysisRiver;
   if (typeof window.buildSelfDiscoveryProfile === 'function') window.buildSelfDiscoveryProfile = buildSelfDiscoveryProfileRiver;
 
+  // Add a concise subconscious-current reading to every rendered story scene.
+  function renderRiverSceneReflection() {
+    try {
+      const scene = (typeof SCENES !== 'undefined' && SCENES[state.sceneId])
+        || (typeof RANDOM_ENCOUNTERS !== 'undefined' && RANDOM_ENCOUNTERS[state.sceneId])
+        || (typeof RANDOM_WORLD_EVENTS !== 'undefined' && RANDOM_WORLD_EVENTS[state.sceneId]);
+      const log = document.getElementById('story-log');
+      if (!scene || !log) return;
+      const source = [scene.title, scene.location, scene.mood,
+        ...(Array.isArray(scene.paragraphs) ? scene.paragraphs : [])].filter(Boolean).join(' ');
+      const river = inferRiver({ title: source }, { label: '' }, state);
+      let panel = document.getElementById('river-current-reflection');
+      if (!panel) {
+        panel = document.createElement('section');
+        panel.id = 'river-current-reflection';
+        panel.className = 'mt-3 rounded-xl border border-violet-300/25 bg-violet-950/35 p-3';
+        log.appendChild(panel);
+      }
+      panel.innerHTML = '<div class="flex items-center gap-2 text-[11px] font-bold text-violet-200"><span>≈</span> ใต้ผิวน้ำ • The River of Mind</div>'
+        + '<p class="mt-1 text-xs leading-relaxed text-indigo-100/90">แรงขับที่อาจซ่อนอยู่: ' + river.drive + '</p>'
+        + '<p class="mt-1 text-xs leading-relaxed text-indigo-100/80">แรงต้านที่อาจกำลังทำงาน: ' + river.resistance + '</p>'
+        + '<p class="mt-1 text-xs leading-relaxed text-indigo-100/80">สิ่งสำคัญที่อาจกำลังพยายามรักษา: ' + river.value + '</p>'
+        + '<p class="mt-2 text-[10px] italic text-violet-200/65">อ่านเป็นความเป็นไปได้ ไม่ใช่คำตัดสินตัวตน</p>';
+    } catch (error) {
+      console.warn('River reflection skipped:', error);
+    }
+  }
+
+  if (typeof window.renderAll === 'function') {
+    const originalRenderAll = window.renderAll;
+    window.renderAll = function riverAwareRenderAll(...args) {
+      const result = originalRenderAll.apply(this, args);
+      renderRiverSceneReflection();
+      return result;
+    };
+  }
+
   // Reframe the player's reflection prompt without changing the choice set or outcomes.
   function installRiverCopy() {
     const header = document.getElementById('choices-header');
