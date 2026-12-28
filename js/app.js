@@ -9581,7 +9581,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
           `).join('');
 
       openModal(
-        '<i data-lucide="eye" class="w-4 h-4 text-cyan-300"></i> สมุดสะท้อนตัวตน (รายตอน & ภาพรวม)',
+        '<i data-lucide="eye" class="w-4 h-4 text-cyan-300"></i> สมุดอ่านกระแสใจ (รายตอน & ภาพรวม)',
         overallHtml + '<div class="text-xs font-bold text-cyan-200 pt-1">📝 บันทึกสิ่งที่อาจซ่อนอยู่ใต้การเลือกแต่ละตอน</div>' + perEpisodeHtml
       );
     });
