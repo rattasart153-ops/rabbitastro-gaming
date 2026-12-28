@@ -8860,7 +8860,12 @@ function advanceToMainScene(nextId) {
     function buildSelfDiscoveryProfile(st) {
       const rows = Array.isArray(st.episodeAnalyses) ? st.episodeAnalyses : [];
       const counts = {};
-      rows.forEach(row => (row.riverCurrents || []).forEach(id => { counts[id] = (counts[id] || 0) + 1; }));
+      rows.forEach(row => {
+        const ids = Array.isArray(row.riverCurrents) && row.riverCurrents.length
+          ? row.riverCurrents
+          : detectRiverCurrents([row.sceneTitle, row.choiceLabel, row.text].filter(Boolean).join(' ')).map(item => item.id);
+        ids.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+      });
       const ranked = Object.entries(counts).sort((a,b) => b[1] - a[1]);
       const dominant = RIVER_CURRENTS.find(item => item.id === (ranked[0] && ranked[0][0]));
       const secondary = RIVER_CURRENTS.find(item => item.id === (ranked[1] && ranked[1][0]));
@@ -9532,7 +9537,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       const overallHtml = `
         <div class="p-3.5 rounded-xl bg-gradient-to-br from-cyan-500/15 to-indigo-900/40 border border-cyan-300/40 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-xs text-cyan-200">📊 วิเคราะห์ตัวตนจากการเล่นทั้งหมด (${analyses.length} ตอน • Lv.${deviceProfile.moonaLevel} ${getDeviceSelfLevelTitle(deviceProfile.moonaLevel)})</span>
+            <span class="font-bold text-xs text-cyan-200">📊 อ่านกระแสใจจากการเดินทางทั้งหมด (${analyses.length} ตอน • Lv.${deviceProfile.moonaLevel} ${getDeviceSelfLevelTitle(deviceProfile.moonaLevel)})</span>
             <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold">เลขโหร No.${rabbit.num}</span>
           </div>
           <div class="text-sm font-bold text-white">${profile.archetypeTitle}</div>
@@ -9566,7 +9571,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
 
       openModal(
         '<i data-lucide="eye" class="w-4 h-4 text-cyan-300"></i> สมุดสะท้อนตัวตน (รายตอน & ภาพรวม)',
-        overallHtml + '<div class="text-xs font-bold text-cyan-200 pt-1">📝 บันทึกการวิเคราะห์จากการตอบแต่ละตอน</div>' + perEpisodeHtml
+        overallHtml + '<div class="text-xs font-bold text-cyan-200 pt-1">📝 บันทึกสิ่งที่อาจซ่อนอยู่ใต้การเลือกแต่ละตอน</div>' + perEpisodeHtml
       );
     });
 
