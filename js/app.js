@@ -110,6 +110,7 @@
         type: 'consumable',
         icon: 'cup-soda',
         desc: 'ชาสมุนไพรฟีลคาเฟ่ฮีลใจ กดดื่มปุ๊บเติมแบตใจ +25 และพลังดาว +2 ระดับทันที',
+        stackable: true,
         effect: { spirit: 25, starlight: 2 }
       },
       stardust: {
@@ -118,6 +119,7 @@
         type: 'consumable',
         icon: 'sparkles',
         desc: 'กากเพชรจากทางช้างเผือก สายมูต้องพกติดตัว กดใช้เติมพลังดาว +4 ระดับแบบด่วนๆ',
+        stackable: true,
         effect: { starlight: 4 }
       },
       lantern_charm: {
@@ -133,6 +135,7 @@
         type: 'consumable',
         icon: 'cookie',
         desc: 'ขนมอบร้อนๆ จากคุณหมีเจ้าของร้านดังตลาดแสงดาว กินแล้วแบตใจเด้ง +30',
+        stackable: true,
         effect: { spirit: 30 }
       },
       mirror_shard: {
@@ -141,8 +144,65 @@
         type: 'relic',
         icon: 'gem',
         desc: 'กระจก No Filter ที่สะท้อนทั้งสกิลตัวตึงและความกลัวของมูน่าแบบเรียลๆ'
+      },
+      oracle_text_fragment: {
+        id: 'oracle_text_fragment',
+        name: 'เศษชิ้นส่วนตำราโหร',
+        type: 'material',
+        icon: 'book-open',
+        stackable: true,
+        desc: 'ชิ้นส่วนจากตำราโหรโบราณ จะได้รับเมื่อมูน่าผ่านการเดินทางครบทุก 6 บท'
       }
     };
+
+    function addInventoryItem(itemId) {
+      const item = ITEMS_DB[itemId];
+      if (!item || !Array.isArray(state.inventory)) return false;
+      if (!item.stackable && state.inventory.includes(itemId)) return false;
+      state.inventory.push(itemId);
+      return true;
+    }
+
+    function normalizeInventory(items) {
+      const seenUnique = new Set();
+      return (Array.isArray(items) ? items : []).filter(itemId => {
+        const item = ITEMS_DB[itemId];
+        if (!item) return false;
+        if (item.stackable) return true;
+        if (seenUnique.has(itemId)) return false;
+        seenUnique.add(itemId);
+        return true;
+      });
+    }
+
+    const STORY_ITEM_DROP_RULES = [
+      { keywords: ['ป่า', 'สน', 'หิ่งห้อย', 'ต้นไม้', 'กระรอก', 'นก', 'รัง'], items: ['lantern_charm', 'tea', 'stardust'] },
+      { keywords: ['ตลาด', 'ขนม', 'หมี', 'ร้าน', 'อาหาร', 'น้ำผึ้ง'], items: ['honey_bun', 'tea', 'stardust'] },
+      { keywords: ['ทะเลสาบ', 'กระจก', 'เงา', 'ความจริง', 'ความทรงจำ', 'reflection'], items: ['mirror_shard', 'stardust', 'tea'] },
+      { keywords: ['ดาว', 'ดารา', 'โหร', 'วิหาร', 'หอดูดาว', 'ตำรา', 'แสง'], items: ['stardust', 'tea', 'lantern_charm'] },
+      { keywords: ['เดินทาง', 'ถ้ำ', 'ภูเขา', 'ลม', 'ฝน', 'พายุ'], items: ['tea', 'stardust', 'lantern_charm'] }
+    ];
+
+    function grantStoryItemDrop(scene, sceneId) {
+      const paragraphs = Array.isArray(scene?.paragraphs) ? scene.paragraphs.join(' ') : '';
+      const context = [sceneId, scene?.title, scene?.location, scene?.chapter, scene?.mood, scene?.hint, paragraphs].filter(Boolean).join(' ').toLowerCase();
+      const ranked = STORY_ITEM_DROP_RULES.map(rule => ({
+        rule,
+        score: rule.keywords.reduce((score, keyword) => score + (context.includes(keyword.toLowerCase()) ? 1 : 0), 0)
+      })).sort((a, b) => b.score - a.score);
+      const matched = ranked[0] && ranked[0].score > 0 ? ranked[0].rule.items : ['tea', 'stardust', 'honey_bun'];
+      const eligible = matched.filter(itemId => ITEMS_DB[itemId] && (ITEMS_DB[itemId].stackable || !state.inventory.includes(itemId)));
+      const fallback = ['tea', 'stardust', 'honey_bun'].filter(itemId => ITEMS_DB[itemId]);
+      const pool = eligible.length ? eligible : fallback;
+      if (!pool.length) return null;
+      const itemId = pool[Math.floor(Math.random() * pool.length)];
+      if (!addInventoryItem(itemId)) return null;
+      const item = ITEMS_DB[itemId];
+      progressSideQuests('item');
+      state.logs.push({ type: 'system', text: '🎁 จากเหตุการณ์' + (scene?.title ? ' «' + scene.title + '»' : '') + ' มูน่าได้รับ ' + item.name + ' แบบสุ่มตามเรื่องราว' });
+      showToast('มูน่าได้รับ ' + item.name + ' แล้ว');
+      return itemId;
+    }
 
     const TRUTHS_DB = [
       {
@@ -196,66 +256,16 @@
     ];
 
     const ENDINGS_DB = {
-      true_moona: {
-        id: 'true_moona',
-        title: 'โหรกระต่ายตัวตึงครบเครื่อง (ฉากจบลับ)',
-        badge: 'สมดุล ปัญญา เมตตา และความกล้า',
-        summary: 'มูน่าปลดล็อกคำตอบครบทุกด้าน: โหรกระต่ายที่แท้จริงคือคนที่ฟังคนอื่นด้วยใจ (เมตตา) อ่านจังหวะเกมชีวิตออก (ปัญญา) และกล้าลุยไปพร้อมทุกคนแม้ในคืนไร้ดาว (ความกล้า)'
-      },
-      starlight_master: {
-        id: 'starlight_master',
-        title: 'เจ้าแม่สายมูแห่งทางช้างเผือก',
-        badge: 'พลังดาวระดับตำนาน',
-        summary: 'พลังดาวของมูน่าสว่างจ้าจนเชื่อมกับทางช้างเผือกได้โดยตรง เธอกลายเป็นโหรรุ่นใหม่ที่อ่านสัญญาณจักรวาลได้แม่นยำและฮีลใจคนทั้งเมืองด้วยแสงดาว'
-      },
-      self_awakened: {
-        id: 'self_awakened',
-        title: 'ตัวจริงสายรู้จักตัวเอง 100%',
-        badge: 'อินเนอร์เคลียร์คัต',
-        summary: 'จากการก้าวเดินและเช็กอินใจตัวเองมาตลอดทาง มูน่าเข้าใจตัวตนของตัวเองอย่างลึกซึ้ง รู้ว่าอะไรคือเซฟโซน อะไรคือจุดแข็ง และพร้อมเขียนสตอรี่บทต่อไปแบบไม่ตามใคร'
-      },
-      healer_sanctuary: {
-        id: 'healer_sanctuary',
-        title: 'เซฟโซนเดินได้ของทุกคน',
-        badge: 'สายฮีลใจขั้นสุด',
-        summary: 'ความอ่อนโยนและแบตใจที่เต็มเปี่ยมของมูน่า ทำให้ใครก็ตามที่ได้คุยกับเธอรู้สึกเหมือนได้พักพิงในพื้นที่ปลอดภัย เธอคือแสงอุ่นๆ ที่ทุกคนอยากอยู่ใกล้'
-      },
-      cosmic_strategist: {
-        id: 'cosmic_strategist',
-        title: 'นักถอดรหัสไวบ์จักรวาล',
-        badge: 'สายสแกนเกมตัวท็อป',
-        summary: 'มูน่าใช้เข็มทิศดาราและปัญญาโหรวิเคราะห์จังหวะชีวิตได้อย่างเฉียบคม เธอช่วยให้ผู้คนมองเห็นทางเลือกใหม่ๆ และแก้เกมชีวิตได้แบบมีสติ'
-      },
-      fearless_trailblazer: {
-        id: 'fearless_trailblazer',
-        title: 'ตัวเปิดเส้นทางใต้แสงดาว',
-        badge: 'สายลุยไม่กลัวเฟล',
-        summary: 'ความกล้าของมูน่าปลุกไฟในใจสัตว์ป่าและชาวเมืองให้กล้าออกจากคอมฟอร์ตโซน เธอพิสูจน์แล้วว่าก้าวแรกที่กล้ากระโดดสำคัญกว่าแผนที่เพอร์เฟกต์'
-      },
-      empathy_ending: {
-        id: 'empathy_ending',
-        title: 'สายฮีลใจผู้จุดตะเกียงความหวัง',
-        badge: 'เส้นทางแห่งเมตตา',
-        summary: 'มูน่าเข้าใจแล้วว่าคนไม่ได้มาหาโหรเพื่อฟังคำทำนายสุดเป๊ะ แต่มาหาเพื่อนที่รับฟังและช่วยจุดไฟเล็กๆ ให้ใจอุ่นขึ้นในวันที่มืดมน'
-      },
-      wisdom_ending: {
-        id: 'wisdom_ending',
-        title: 'นักอ่านเกมชีวิตใต้แสงจันทร์',
-        badge: 'เส้นทางแห่งปัญญาโหร',
-        summary: 'มูน่าเข้าใจว่าโหราศาสตร์คือศิลปะการอ่านจังหวะเวลาของธรรมชาติ เพื่อให้ทุกคนวางแผนและเลือกทางเดินของตัวเองได้อย่างมีสติ'
-      },
-      courage_ending: {
-        id: 'courage_ending',
-        title: 'นักผจญภัยผู้ไม่กลัวคืนไร้ดาว',
-        badge: 'เส้นทางแห่งความกล้า',
-        summary: 'มูน่าเรียนรู้ว่าดวงดาวเป็นแค่แผนที่ แต่ก้าวแรกที่กล้ากระโดดออกไปต่างหากที่สร้างเรื่องราว โหรกระต่ายคือคนที่ส่งต่อพลังใจให้คนอื่นกล้าเริ่ม'
-      },
-      rest_ending: {
-        id: 'rest_ending',
-        title: 'โหมดพักชาร์จแบต (แบตใจหมด)',
-        badge: 'บทเรียนระหว่างทาง',
-        summary: 'เควสต์รอบนี้ใช้พลังงานเยอะเกินไปหน่อย มูน่าเลยขอนั่งพักชิลๆ ใต้ต้นสนใหญ่ รอให้แสงดาวช่วยชาร์จแบตใจให้เต็มก่อนค่อยออกลุยใหม่'
-      }
+      true_moona: { id:'true_moona', title:'แผนที่ที่มีหลายเส้นทาง', badge:'หลายด้านเดินทางไปด้วยกัน', summary:'มูน่าพบว่าความเข้าใจไม่ได้เกิดจากการทำให้ทุกด้านสมบูรณ์แบบ แต่เกิดจากการมองเห็นทั้งปัญญา ความเมตตา ความกล้า และข้อจำกัดของตัวเอง โดยไม่จำเป็นต้องเลือกให้เหลือเพียงด้านเดียว' },
+      starlight_master: { id:'starlight_master', title:'แสงที่เปิดทางเลือก', badge:'มองเห็นความเป็นไปได้', summary:'แสงดาวไม่ได้บอกอนาคตเพียงเส้นเดียว แต่มันช่วยให้มูน่าเห็นเส้นทางที่อาจเกิดขึ้นหลายแบบ และเข้าใจว่าผู้เดินทางยังเป็นคนเลือกว่าจะก้าวไปทางไหน' },
+      self_awakened: { id:'self_awakened', title:'กระจกที่สะท้อนกว้างขึ้น', badge:'เห็นตัวเองหลายมุม', summary:'ระหว่างทาง มูน่าได้เห็นว่าตัวเองเปลี่ยนแปลงได้ ความทรงจำอธิบายสิ่งที่ผ่านมา แต่ไม่ได้กำหนดว่าเธอจะต้องเป็นใครต่อจากนี้' },
+      healer_sanctuary: { id:'healer_sanctuary', title:'พื้นที่ที่รับฟังกันได้', badge:'ความเข้าใจที่แบ่งปันได้', summary:'มูน่าเรียนรู้ว่าการอยู่ข้างใครสักคนไม่จำเป็นต้องมีคำตอบให้ทุกเรื่อง บางครั้งการรับฟังและเคารพการตัดสินใจของกันและกันก็มีความหมายมากพอ' },
+      cosmic_strategist: { id:'cosmic_strategist', title:'แผนที่ที่ยังแก้ไขได้', badge:'ความเข้าใจที่ไม่หยุดนิ่ง', summary:'มูน่าใช้ความรู้เพื่อมองเห็นรูปแบบและความเป็นไปได้ แต่ก็ยอมรับว่าแผนที่ทุกฉบับมีขอบเขต และประสบการณ์ใหม่อาจทำให้ต้องวาดมันขึ้นมาอีกครั้ง' },
+      fearless_trailblazer: { id:'fearless_trailblazer', title:'ก้าวแรกในคืนที่มองไม่เห็นดาว', badge:'เลือกก้าวต่อในแบบของตัวเอง', summary:'มูน่าพบว่าความกล้าไม่จำเป็นต้องหมายถึงการไม่กลัว บางครั้งมันคือการเลือกก้าวต่อทั้งที่ยังไม่รู้คำตอบ และยอมให้ตัวเองเปลี่ยนใจได้เมื่อพบข้อมูลใหม่' },
+      empathy_ending: { id:'empathy_ending', title:'ตะเกียงที่แบ่งปันแสง', badge:'ความผูกพันและพื้นที่ของกันและกัน', summary:'มูน่าเห็นว่าความอ่อนโยนไม่ใช่การตัดสินใจแทนผู้อื่น แต่คือการอยู่ใกล้พอที่จะรับฟัง พร้อมเคารพว่าทุกคนมีสิทธิ์เลือกเส้นทางของตัวเอง' },
+      wisdom_ending: { id:'wisdom_ending', title:'แผนที่แห่งความเป็นไปได้', badge:'ความรู้ที่เปิดมุมมอง', summary:'มูน่าเข้าใจว่าความรู้ไม่ได้มีไว้ปิดคำถามทั้งหมด แต่ช่วยให้เห็นบริบท ข้อจำกัด และทางเลือกที่อาจมองข้ามไป โดยไม่แย่งสิทธิ์ตัดสินใจจากใคร' },
+      courage_ending: { id:'courage_ending', title:'ทางที่เลือกด้วยตัวเอง', badge:'อิสระในการกำหนดทิศทาง', summary:'มูน่าเรียนรู้ว่าการเลือกเส้นทางของตัวเองไม่ได้แปลว่าต้องปฏิเสธทุกสิ่งที่เคยสำคัญ เธอสามารถรักษาบางอย่าง เปลี่ยนบางอย่าง และสร้างความหมายใหม่ระหว่างทางได้' },
+      rest_ending: { id:'rest_ending', title:'คืนพักใต้ต้นสน', badge:'การพักเป็นส่วนหนึ่งของการเดินทาง', summary:'มูน่าหยุดพักเมื่อพลังที่มีไม่พอสำหรับก้าวต่อไป การหยุดครั้งนี้ไม่ได้ตัดสินว่าเธอล้มเหลวหรืออ่อนแอ เพียงบอกว่าการเดินทางมีจังหวะของมัน และเธอเลือกเริ่มใหม่ได้เมื่อพร้อม' }
     };
 
     const SCENES = {
@@ -751,20 +761,20 @@ ch5_echo_choice:{chapter:'บทที่ 5 • หุบเขาเสีย�
 
       elder_truth_finale: {
         chapter:'บทสรุปรอบการเดินทาง • หอดูดาวใต้แสงดาว',badge:'บทสรุปรอบการสุ่ม',
-        title:'คำถามของปู่โหรา: ความหมายที่แท้จริงของโหรกระต่าย',location:'หอดูดาวใต้แสงดาว',
-        mood:'"หลานพบผู้คนมากมายแล้ว วันนี้ลองบอกปู่สิว่าได้เรียนรู้อะไร"',
-        hint:'เลือกคำตอบที่สะท้อนสิ่งที่มูน่าเรียนรู้จากรอบนี้',
+        title:'แผนที่ของเรา: สิ่งที่เลือกจะพาไป',location:'หอดูดาวใต้แสงดาว',
+        mood:'"ปู่ไม่ได้อยากรู้ว่าหลานตอบเหมือนปู่ไหม แค่อยากเห็นว่าอะไรมีความหมายกับหลานในวันนี้"',
+        hint:'เลือกความหมายที่มูน่าอยากพกติดตัวต่อไป หรือประกอบคำตอบในแบบของตัวเอง',
         paragraphs:[
-          'เมื่อมูน่าพบตัวละครครบทั้ง 150 ตัวและเหตุการณ์ครบทั้ง 150 แบบ แสงจากเข็มทิศดาราก็พากลับมายังหอดูดาว ปู่โหรายืนรออยู่ตรงระเบียง',
-          'ปู่โหราถามว่า: **"มูน่า... หลังจากได้พบผู้คนและเผชิญเหตุการณ์มามากมาย หลานคิดว่า ความหมายที่แท้จริงของโหรกระต่ายคืออะไร?"**',
-          'นี่ไม่ใช่การสอบเพื่อหาคำตอบที่ปู่ต้องการ แต่เป็นโอกาสให้มูน่าทบทวนว่าจะใช้ความรู้ ความเมตตา และความกล้าอย่างไรต่อจากนี้'
+          'เมื่อการเดินทางพามูน่ากลับมายังหอดูดาว ปู่โหรวางแผนที่เก่าลงข้างแผนที่ที่มูน่าวาดขึ้นระหว่างทาง เส้นทางทั้งสองไม่เหมือนกันทั้งหมด และนั่นก็ไม่ใช่ปัญหา',
+          'ปู่โหราพูดว่า: **"หลานไม่จำเป็นต้องเข้าใจทุกอย่างในวันนี้ และไม่จำเป็นต้องเลือกเหมือนใครด้วย ความหมายของโหรกระต่ายอาจเปลี่ยนไปตามคนที่เดินทางกับมัน"**',
+          'มูน่ามองเส้นทางที่ผ่านมาพร้อมความทรงจำของผู้คน เธอไม่ได้มีคำตอบสุดท้ายให้ทุกเรื่อง แต่มีสิทธิ์เลือกว่าจะพกอะไรไปต่อ และจะวาดแผนที่ของตัวเองอย่างไร'
         ],
         choices:[
           {label:'โหรกระต่ายคือผู้ใช้ความรู้เพื่อเปิดทางเลือก ไม่ใช่กำหนดชะตาแทนใคร',effects:{wisdom:2,starlight:2,awareness:2},log:'ปู่โหราพยักหน้า "ความรู้ที่ดีควรทำให้คนมองเห็นทางของตัวเอง"',next:'finale_resolve'},
           {label:'โหรกระต่ายคือผู้รับฟังความกลัวและอยู่เคียงข้างโดยไม่ตัดสิน',effects:{empathy:2,spirit:12,awareness:2},log:'ปู่โหรายิ้ม "บางครั้งการรับฟังอย่างจริงใจก็เป็นแสงนำทางแล้ว"',next:'finale_resolve'},
           {label:'โหรกระต่ายคือผู้กล้าพูดความจริงและรับผิดชอบต่อผลของคำพูด',effects:{courage:2,wisdom:1,awareness:2},log:'ปู่โหรากล่าว "ความกล้าที่แท้จริงต้องไม่หนีจากความรับผิดชอบ"',next:'finale_resolve'},
           {label:'โหรกระต่ายคือผู้ยอมรับว่าตนไม่รู้ทุกอย่าง และพร้อมเรียนรู้ไปกับผู้คน',effects:{wisdom:1,empathy:1,courage:1,spirit:8,awareness:3},log:'ปู่โหราหัวเราะเบาๆ "คนที่กล้ายอมรับว่าไม่รู้ ยังมีพื้นที่ให้เติบโตเสมอ"',next:'finale_resolve'},
-          {label:'โหรกระต่ายคือผู้รักษาสมดุลระหว่างปัญญา เมตตา ความกล้า และการเคารพเสรีภาพ',effects:{wisdom:1,empathy:1,courage:1,spirit:10,starlight:2,awareness:3},log:'ปู่โหราวางมือลงบนไหล่มูน่า "นั่นแหละ คำตอบที่หลานสร้างขึ้นจากการเดินทางของตัวเอง"',next:'finale_resolve'}
+          {label:'โหรกระต่ายคือผู้รักษาสมดุลระหว่างปัญญา เมตตา ความกล้า และการเคารพเสรีภาพ',effects:{wisdom:1,empathy:1,courage:1,spirit:10,starlight:2,awareness:3},log:'ปู่โหรวางมือลงบนไหล่มูน่า "นั่นแหละ คำตอบที่หลานสร้างขึ้นจากการเดินทางของตัวเอง"',next:'finale_resolve'}
         ]
       },
 daily_rest:{chapter:'พักระหว่างวัน • เส้นทางยังดำเนินต่อ',badge:'พักประจำวัน',title:'คืนนี้พักก่อน แล้วพรุ่งนี้ค่อยเดินทางต่อ',location:'ค่ายพักใต้แสงดาว',mood:'"การพักไม่ใช่การถอยหลัง แต่เป็นส่วนหนึ่งของการเดินทาง"',hint:'บทถัดไปจะเปิดอีกครั้งเมื่อถึงวันใหม่',paragraphs:['มูน่ากางเต็นท์เล็กๆ ใต้ท้องฟ้าและทบทวนสิ่งที่ได้เรียนรู้ วันนี้เดินทางผ่านเนื้อเรื่องหลักครบ 2 บทแล้ว','กลับมาในวันถัดไปเพื่อเดินทางต่อ ความคืบหน้า EXP และ Skill Tree จะยังคงอยู่ในเซฟเกม'],choices:[]}
@@ -7577,6 +7587,10 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         const data = parsed && typeof parsed === 'object' ? parsed : {};
         if (!data.characters || typeof data.characters !== 'object') data.characters = {};
         if (!Array.isArray(data.recordKeys)) data.recordKeys = [];
+        if (!data.journey || typeof data.journey !== 'object') data.journey = {};
+        if (!Array.isArray(data.journey.moments)) data.journey.moments = [];
+        data.journey.moments = data.journey.moments.slice(-120);
+        data.journey.moonaGrowthStage = Math.max(0, Math.min(4, Number(data.journey.moonaGrowthStage) || 0));
         MOON_MEMORY_CHARACTER_IDS.forEach(id => {
           const p = data.characters[id] && typeof data.characters[id] === 'object' ? data.characters[id] : {};
           data.characters[id] = {
@@ -7591,7 +7605,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         });
         return data;
       } catch (_) {
-        const fresh = { characters: {}, recordKeys: [] };
+        const fresh = { characters: {}, recordKeys: [], journey: { moments: [], moonaGrowthStage: 0 } };
         MOON_MEMORY_CHARACTER_IDS.forEach(id => {
           fresh.characters[id] = { familiarity: 1, impression: 0, latestMemory: '', lastDialogueId: '', recentDialogueIds: [], directMemories: [], witnessMemories: [] };
         });
@@ -7945,12 +7959,12 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
     }
 
     function getDeviceSelfLevelTitle(lv) {
-      if (lv >= 8) return 'ผู้ตื่นรู้ในจักรวาลภายใน';
-      if (lv >= 5) return 'รู้ใจตัวเองลึกซึ้งและมั่นคง';
-      if (lv === 4) return 'มองเห็นแพตเทิร์นชีวิตชัดเจน';
-      if (lv === 3) return 'เข้าใจอารมณ์และขอบเขตใจ';
-      if (lv === 2) return 'เริ่มจับสัญญาณความคิดตัวเอง';
-      return 'เริ่มต้นเปิดใจสำรวจตัวเอง';
+      if (lv >= 8) return 'เดินทางร่วมกันมาไกล';
+      if (lv >= 5) return 'เชื่อมโยงประสบการณ์ได้มากขึ้น';
+      if (lv === 4) return 'เริ่มเห็นความเปลี่ยนแปลง';
+      if (lv === 3) return 'เริ่มรู้จักโลกของมูน่า';
+      if (lv === 2) return 'เริ่มสะสมความทรงจำ';
+      return 'เริ่มต้นการเดินทางร่วมกัน';
     }
 
     let deviceProfile = loadDeviceProfile();
@@ -7976,6 +7990,81 @@ function dateKeyOffset(key,offset){const d=new Date(key+'T12:00:00');d.setDate(d
 function sceneChapterNumber(sceneId){const scene=SCENES[sceneId];if(!scene)return 0;const m=String(scene.chapter||'').match(/บทที่\s*(\d+)/);return m?Number(m[1]):0;}
 function addCharacterExp(amount,reason){const gain=Math.max(0,Math.floor(Number(amount)||0));if(!gain)return;state.characterExp=(state.characterExp||0)+gain;let leveled=false;while(state.characterExp>=100+((state.characterLevel||1)-1)*50){state.characterExp-=100+((state.characterLevel||1)-1)*50;state.characterLevel=(state.characterLevel||1)+1;leveled=true;if(state.characterLevel%2===0){const a=astroData();a.bonusPoints=(a.bonusPoints||0)+1;state.logs.push({type:'system',text:'เลื่อนระดับตัวละคร! ได้รับ Skill Point พิเศษ 1 แต้ม'});}}state.logs.push({type:'system',text:'ได้รับประสบการณ์จากการเดินทาง'+(reason?' • '+reason:'')});showToast(leveled?'มูน่าเติบโตขึ้นอีกระดับแล้ว':'ได้รับประสบการณ์จากการเดินทาง');}
 
+
+const SIDE_QUEST_TEMPLATES = [
+  { type: 'event', title: 'ตามรอยเหตุการณ์ลึกลับ', detail: 'ตัดสินใจในเหตุการณ์สุ่มให้ครบ 2 ครั้ง', target: 2 },
+  { type: 'decision', title: 'บันทึกการตัดสินใจ', detail: 'เลือกเส้นทางระหว่างการเดินทางให้ครบ 4 ครั้ง', target: 4 },
+  { type: 'item', title: 'รวบรวมสิ่งของจากการเดินทาง', detail: 'ได้รับไอเทมจากเหตุการณ์ให้ครบ 2 ชิ้น', target: 2 }
+];
+function getQuestChapter() {
+  return state.chapter6Completed
+    ? Math.max(7, Number(state.journeyChapterNumber) || 7)
+    : Math.max(1, Number(state.activeStoryChapter) || sceneChapterNumber(state.sceneId) || 1);
+}
+function ensureSideQuests() {
+  const chapter = getQuestChapter();
+  if (!state.sideQuests || Number(state.sideQuests.chapter) !== chapter || !Array.isArray(state.sideQuests.missions)) {
+    if (state.sideQuests && Array.isArray(state.sideQuests.missions)) {
+      if (!Array.isArray(state.sideQuestHistory)) state.sideQuestHistory = [];
+      state.sideQuestHistory.push({
+        chapter: state.sideQuests.chapter,
+        completed: state.sideQuests.missions.filter(m => m.completed).length,
+        total: state.sideQuests.missions.length
+      });
+      state.sideQuestHistory = state.sideQuestHistory.slice(-30);
+    }
+    state.sideQuests = {
+      chapter,
+      missions: SIDE_QUEST_TEMPLATES.map((template, index) => ({
+        id: 'chapter_' + chapter + '_side_' + index,
+        type: template.type,
+        title: template.title,
+        detail: template.detail,
+        target: template.target,
+        progress: 0,
+        completed: false,
+        rewardMoon: 15 + chapter * 5,
+        rewardExp: 30 + chapter * 10
+      }))
+    };
+    saveState();
+  }
+  return state.sideQuests;
+}
+function completeSideQuest(mission) {
+  if (!mission || mission.completed) return;
+  mission.progress = mission.target;
+  mission.completed = true;
+  const moon = Math.max(0, Math.floor(Number(mission.rewardMoon) || 0));
+  state.moonBalance = Math.max(0, Number(state.moonBalance) || 0) + moon;
+  addCharacterExp(mission.rewardExp, 'ภารกิจเสริม: ' + mission.title);
+  state.logs.push({ type: 'system', text: 'ภารกิจเสริมสำเร็จ: ' + mission.title + ' • Moon +' + moon + ' • EXP +' + mission.rewardExp });
+  showToast('ภารกิจสำเร็จ! Moon +' + moon + ' • EXP +' + mission.rewardExp);
+}
+function progressSideQuests(type, amount = 1) {
+  const board = ensureSideQuests();
+  let changed = false;
+  board.missions.forEach(mission => {
+    if (mission.type !== type || mission.completed) return;
+    mission.progress = Math.min(mission.target, (Number(mission.progress) || 0) + amount);
+    changed = true;
+    if (mission.progress >= mission.target) completeSideQuest(mission);
+  });
+  if (changed) saveState();
+}
+function renderSideQuestBoard() {
+  const board = ensureSideQuests();
+  const missions = board.missions.map(mission => {
+    const pct = Math.min(100, Math.round((mission.progress / mission.target) * 100));
+    return '<div class="rounded-lg border ' + (mission.completed ? 'border-emerald-300/30 bg-emerald-400/5' : 'border-indigo-300/20 bg-slate-950/50') + ' p-2.5">' +
+      '<div class="flex items-start justify-between gap-2"><b class="text-[11px] text-indigo-50">' + mission.title + '</b><span class="text-[9px] ' + (mission.completed ? 'text-emerald-200' : 'text-amber-200') + '">' + (mission.completed ? 'สำเร็จแล้ว' : mission.progress + '/' + mission.target) + '</span></div>' +
+      '<p class="mt-1 text-[10px] text-indigo-200/70">' + mission.detail + '</p>' +
+      '<div class="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-800"><div class="h-full rounded-full ' + (mission.completed ? 'bg-emerald-300' : 'bg-fuchsia-300') + '" style="width:' + pct + '%"></div></div>' +
+      '<p class="mt-1.5 text-[9px] text-amber-100/80">รางวัล: Moon ' + mission.rewardMoon + ' • EXP ' + mission.rewardExp + '</p></div>';
+  }).join('');
+  return '<section class="mt-4 rounded-xl border border-amber-300/25 bg-amber-950/20 p-3"><div class="mb-2 flex items-center justify-between gap-2"><b class="text-xs text-amber-200">ภารกิจเสริม • บทที่ ' + board.chapter + '</b><span class="text-[9px] text-indigo-200/70">ไม่บังคับ • รับรางวัลอัตโนมัติ</span></div><div class="space-y-2">' + missions + '</div></section>';
+}
+
 function grantStreakMilestoneReward() {
   const milestones = [1, 3, 5, 7, 14, 30];
   const streak = Number(state.loginStreak || 0);
@@ -7998,11 +8087,28 @@ function grantStreakMilestoneReward() {
     const a = astroData();
     a.bonusPoints = (a.bonusPoints || 0) + reward.sp;
   }
-  if (reward.item) state.inventory.push(reward.item);
+  if (reward.item) addInventoryItem(reward.item);
   state.logs.push({ type: 'system', text: '🎁 ' + reward.message });
   showToast(reward.message);
 }
+
+const MOONA_FOOD_DB={carrot:{name:'แครอทสด',price:12,hunger:30},moonberry:{name:'เบอร์รีจันทร์',price:20,hunger:45},clover_cake:{name:'เค้กโคลเวอร์',price:28,hunger:65}};
+function hungerChallengePenalty(){const h=Math.max(0,Math.min(100,Number(state.hunger)||0));return h<=0?3:h<=25?2:h<=50?1:0;}
+function renderHunger(){const h=Math.max(0,Math.min(100,Number(state.hunger)||0)),t=document.getElementById('stat-hunger-text'),b=document.getElementById('stat-hunger-bar'),shop=document.getElementById('moona-food-shop');if(t)t.textContent=h+' / 100';if(b){b.style.width=h+'%';b.className='h-full transition-all duration-300 '+(h<=25?'bg-gradient-to-r from-rose-600 to-red-400':h<=50?'bg-gradient-to-r from-amber-500 to-yellow-300':'bg-gradient-to-r from-emerald-500 to-lime-300');}if(!shop)return;shop.innerHTML=Object.entries(MOONA_FOOD_DB).map(([id,f])=>{const n=Math.max(0,Number(state.foodInventory?.[id])||0);return '<div class="flex items-center gap-2 rounded-lg border border-white/10 bg-slate-950/45 p-2"><div class="min-w-0 flex-1"><b class="block text-[11px] text-amber-100">'+f.name+'</b><small class="text-[10px] text-indigo-200/65">+'+f.hunger+' ความอิ่ม • มี '+n+' ชิ้น</small></div><button type="button" data-food-buy="'+id+'" class="rounded-lg bg-amber-400/15 border border-amber-300/30 px-2 py-1 text-[10px] font-bold text-amber-100">ซื้อ '+f.price+' Moon</button><button type="button" data-food-feed="'+id+'" '+(n<1||h>=100?'disabled':'')+' class="rounded-lg px-2 py-1 text-[10px] font-bold '+(n>0&&h<100?'bg-emerald-400/15 border border-emerald-300/30 text-emerald-100':'bg-slate-800 text-slate-500')+'">ป้อน</button></div>';}).join('');shop.querySelectorAll('[data-food-buy]').forEach(x=>x.addEventListener('click',()=>buyMoonaFood(x.dataset.foodBuy)));shop.querySelectorAll('[data-food-feed]').forEach(x=>x.addEventListener('click',()=>feedMoona(x.dataset.foodFeed)));}
+function buyMoonaFood(id){const f=MOONA_FOOD_DB[id];if(!f)return;if((Number(state.moonBalance)||0)<f.price){AudioEngine.warn();showToast('Moon ยังไม่พอซื้ออาหารให้มูน่า');return;}state.moonBalance-=f.price;if(!state.foodInventory||typeof state.foodInventory!=='object')state.foodInventory={};state.foodInventory[id]=(Number(state.foodInventory[id])||0)+1;state.logs.push({type:'system',text:'ซื้อ'+f.name+' ให้มูน่าแล้ว'});saveState();renderAll();showToast('ซื้อ'+f.name+' ให้มูน่าแล้ว');}
+function feedMoona(id){const f=MOONA_FOOD_DB[id];if(!f||!state.foodInventory||Number(state.foodInventory[id])<1)return;if((Number(state.hunger)||0)>=100){showToast('มูน่าอิ่มเต็มที่แล้ว');return;}state.foodInventory[id]-=1;state.hunger=Math.min(100,(Number(state.hunger)||0)+f.hunger);state.logs.push({type:'system',text:'มูน่ากิน'+f.name+' แล้วดูสดใสขึ้น'});saveState();renderAll();showToast('มูน่าอิ่มขึ้นแล้ว');}
+
 function markChapterCompleted() {
+  state.hunger = Math.max(0, Number(state.hunger ?? 100) - 12);
+  state.totalChaptersCompleted = Math.max(0, Number(state.totalChaptersCompleted) || 0) + 1;
+  if (!Array.isArray(state.oracleFragmentMilestones)) state.oracleFragmentMilestones = [];
+  const completedMilestone = Math.floor(state.totalChaptersCompleted / 6);
+  if (state.totalChaptersCompleted % 6 === 0 && completedMilestone > 0 && !state.oracleFragmentMilestones.includes(completedMilestone)) {
+    state.oracleFragmentMilestones.push(completedMilestone);
+    addInventoryItem('oracle_text_fragment');
+    state.logs.push({ type: 'system', text: '📜 มูน่าจบบทที่ ' + state.totalChaptersCompleted + ' แล้ว ได้รับเศษชิ้นส่วนตำราโหร 1 ชิ้น!' });
+    showToast('รางวัลพิเศษ: เศษชิ้นส่วนตำราโหร');
+  }
   const today = localDateKey();
   state.chaptersPlayedToday = (state.chaptersPlayedToday || 0) + 1;
   if (state.lastCompletedDate !== today) {
@@ -8039,6 +8145,97 @@ function makeUniqueJourneyChapterTitle() {
   state.usedChapterTitles = used;
   return title;
 }
+
+const MERCHANT_ITEM_RULES = {
+  tea: { buy: 18, sell: 9, prophecy: { empathy: 2, awareness: 1 }, challenge: -1 },
+  stardust: { buy: 22, sell: 11, prophecy: { wisdom: 2 }, challenge: 1 },
+  honey_bun: { buy: 20, sell: 10, prophecy: { spirit: 1, empathy: 1 }, challenge: -1 },
+  lantern_charm: { buy: 38, sell: 19, prophecy: { courage: 2, awareness: 1 }, challenge: 1 },
+  mirror_shard: { buy: 42, sell: 21, prophecy: { wisdom: 1, awareness: 2 }, challenge: 2 }
+};
+const MERCHANT_SCENE = {
+  chapter: 'เหตุการณ์พิเศษระหว่างทาง', badge: 'พ่อค้าพเนจร',
+  title: 'ร้านค้าริมทางใต้แสงจันทร์', location: 'จุดพักที่ไม่ปรากฏบนแผนที่',
+  mood: 'พ่อค้าพเนจรกำลังจัดเรียงสินค้าบนผ้ากำมะหยี่เก่า',
+  hint: 'บางสิ่งมีค่ามากกว่าราคาที่เขียนไว้',
+  paragraphs: [
+    'ระหว่างทาง มูน่าพบรถเข็นคันเล็กที่ไม่เคยเห็นมาก่อน เจ้าของร้านสวมหน้ากากลายจันทร์และทักทายราวกับรู้จักมูน่ามานาน',
+    '“เลือกดูได้ตามสบาย นักเดินทาง... ของบางชิ้นอาจเหมาะกับเจ้า มากกว่าที่เจ้าคิด”'
+  ], choices: []
+};
+function getShopChapter() {
+  return state.chapter6Completed ? Math.max(7, Number(state.journeyChapterNumber) || 7) : Math.max(1, Number(state.activeStoryChapter) || sceneChapterNumber(state.sceneId) || 1);
+}
+function randomMerchantInterval() {
+  return 4 + Math.floor(Math.random() * 3);
+}
+function makeMerchantVisit(nextScene) {
+  const chapter = getShopChapter();
+  const stock = Object.keys(MERCHANT_ITEM_RULES).slice().sort(() => Math.random() - 0.5).slice(0, 3);
+  state.merchantStock = stock;
+  state.merchantReturnScene = nextScene || 'journey_loop_start';
+  state.merchantVisits = (Number(state.merchantVisits) || 0) + 1;
+  state.merchantLastChapter = chapter;
+  state.merchantNextChapter = chapter + randomMerchantInterval();
+  state.sceneId = 'merchant_stall';
+  saveState();
+}
+function buildMerchantScene() {
+  const choices = (Array.isArray(state.merchantStock) ? state.merchantStock : []).map(itemId => {
+    const item = ITEMS_DB[itemId], rule = MERCHANT_ITEM_RULES[itemId];
+    if (!item || !rule || (!item.stackable && state.inventory.includes(itemId))) return null;
+    return { label: 'ซื้อ ' + item.name + ' • ' + rule.buy + ' Moon', merchantTrade: { action: 'buy', itemId } };
+  }).filter(Boolean);
+  [...new Set(state.inventory || [])].filter(id => MERCHANT_ITEM_RULES[id]).forEach(itemId => {
+    const item = ITEMS_DB[itemId], rule = MERCHANT_ITEM_RULES[itemId];
+    choices.push({ label: 'ขาย ' + item.name + ' • รับ ' + rule.sell + ' Moon', merchantTrade: { action: 'sell', itemId } });
+  });
+  choices.push({ label: 'กล่าวลาและออกเดินทางต่อ', merchantTrade: { action: 'leave' } });
+  return { ...MERCHANT_SCENE, choices };
+}
+function applyMerchantInfluence(itemId, action) {
+  const rule = MERCHANT_ITEM_RULES[itemId];
+  if (!rule) return;
+  if (!state.shopProphecyBias || typeof state.shopProphecyBias !== 'object') state.shopProphecyBias = { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 };
+  const direction = action === 'buy' ? 1 : -1;
+  Object.entries(rule.prophecy || {}).forEach(([key, value]) => {
+    state.shopProphecyBias[key] = Math.max(-8, Math.min(8, (Number(state.shopProphecyBias[key]) || 0) + direction * value));
+  });
+  state.challengeShift = Math.max(-3, Math.min(3, (Number(state.challengeShift) || 0) + direction * rule.challenge));
+}
+function removeInventoryItem(itemId) {
+  const index = (state.inventory || []).indexOf(itemId);
+  if (index < 0) return false;
+  state.inventory.splice(index, 1);
+  return true;
+}
+function handleMerchantTrade(choice) {
+  const trade = choice && choice.merchantTrade;
+  if (!trade) return false;
+  if (trade.action === 'leave') {
+    state.sceneId = state.merchantReturnScene || 'journey_loop_start';
+    state.merchantReturnScene = null; state.merchantStock = [];
+    saveState(); renderAll(); return true;
+  }
+  const item = ITEMS_DB[trade.itemId], rule = MERCHANT_ITEM_RULES[trade.itemId];
+  if (!item || !rule) return true;
+  if (trade.action === 'buy') {
+    if ((Number(state.moonBalance) || 0) < rule.buy) { AudioEngine.warn(); showToast('Moon ยังไม่พอสำหรับการแลกเปลี่ยนครั้งนี้'); return true; }
+    if (!item.stackable && state.inventory.includes(trade.itemId)) { showToast('มูน่ามีสิ่งนี้อยู่แล้ว'); return true; }
+    state.moonBalance -= rule.buy;
+    addInventoryItem(trade.itemId); applyMerchantInfluence(trade.itemId, 'buy');
+    state.logs.push({ type: 'system', text: 'มูน่าแลกเปลี่ยน ' + item.name + ' กับพ่อค้าพเนจร' });
+    showToast('แลกเปลี่ยนสำเร็จ');
+  } else if (trade.action === 'sell') {
+    if (!removeInventoryItem(trade.itemId)) return true;
+    state.moonBalance = Math.max(0, Number(state.moonBalance) || 0) + rule.sell;
+    applyMerchantInfluence(trade.itemId, 'sell');
+    state.logs.push({ type: 'system', text: 'มูน่าแลกเปลี่ยนสิ่งของหนึ่งชิ้นกับพ่อค้าพเนจร' });
+    showToast('แลกเปลี่ยนสำเร็จ');
+  }
+  saveState(); renderAll(); return true;
+}
+
 function queueNextRandomEncounter(nextScene) {
   if (isRandomCycleComplete()) {
     state.sceneId = 'elder_truth_finale';
@@ -8047,6 +8244,10 @@ function queueNextRandomEncounter(nextScene) {
     return;
   }
   const candidates = [];
+  const chapterNow = getShopChapter();
+  const merchantDueChapter = Math.max(1, Number(state.merchantNextChapter) || (Number(state.merchantLastChapter || 0) + randomMerchantInterval()));
+  const shopEligible = chapterNow >= merchantDueChapter && Number(state.merchantLastChapter || 0) !== chapterNow;
+  if (shopEligible) { makeMerchantVisit(nextScene); return; }
   Object.keys(RANDOM_ENCOUNTERS).forEach(id => {
     if (!(state.seenEncounters || []).includes(id)) candidates.push({ kind: 'encounter', id });
   });
@@ -8120,6 +8321,8 @@ function advanceToMainScene(nextId) {
         empathy: 5,
         courage: 5,
         inventory: ['astrolabe', 'stardust'],
+        totalChaptersCompleted: 0,
+        oracleFragmentMilestones: [],
         truths: [],
         healingKeywords: [],
         episodeAnalyses: [],
@@ -8130,7 +8333,7 @@ function advanceToMainScene(nextId) {
         pendingRandomCycleKind: null,
         stepsTraveled: 0,
         selfAwareness: 1,
-        characterExp: 0, characterLevel: 1,
+        characterExp: 0, characterLevel: 1, moonBalance: 0, shopProphecyBias: { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 }, challengeShift: 0, hunger: 100, foodInventory: { carrot: 1, moonberry: 0, clover_cake: 0 }, merchantVisits: 0, merchantLastChapter: 0, merchantNextChapter: 4 + Math.floor(Math.random() * 3), merchantStock: [], merchantReturnScene: null, sideQuests: null, sideQuestHistory: [], mysteryReveals: {},
         dailyQuotaDate: localDateKey(), chaptersPlayedToday: 0, dailyCurrentChapter: 0,
         dailyLockedNextScene: null, lastPlayedDate: null, loginStreak: 0,
         lastCompletedDate: null, streakCycleId: 0, streakRewardClaims: [],
@@ -8179,6 +8382,25 @@ function advanceToMainScene(nextId) {
         if (typeof parsed.usedItemsCount !== 'number') parsed.usedItemsCount = 0;
         if (typeof parsed.characterExp !== 'number') parsed.characterExp = 0;
         if (typeof parsed.characterLevel !== 'number') parsed.characterLevel = 1;
+        if (typeof parsed.moonBalance !== 'number' || !Number.isFinite(parsed.moonBalance)) parsed.moonBalance = 0;
+        if (!parsed.shopProphecyBias || typeof parsed.shopProphecyBias !== 'object') parsed.shopProphecyBias = { wisdom: 0, empathy: 0, courage: 0, awareness: 0, spirit: 0 };
+        if (typeof parsed.challengeShift !== 'number') parsed.challengeShift = 0;
+        if (typeof parsed.hunger !== 'number' || !Number.isFinite(parsed.hunger)) parsed.hunger = 100;
+        parsed.hunger = Math.max(0, Math.min(100, parsed.hunger));
+        if (!parsed.foodInventory || typeof parsed.foodInventory !== 'object' || Array.isArray(parsed.foodInventory)) parsed.foodInventory = { carrot: 1, moonberry: 0, clover_cake: 0 };
+        ['carrot', 'moonberry', 'clover_cake'].forEach(id => { parsed.foodInventory[id] = Math.max(0, Math.floor(Number(parsed.foodInventory[id]) || 0)); });
+        if (typeof parsed.merchantVisits !== 'number') parsed.merchantVisits = 0;
+        if (typeof parsed.merchantLastChapter !== 'number') parsed.merchantLastChapter = 0;
+        if (typeof parsed.merchantNextChapter !== 'number' || parsed.merchantNextChapter < 1) {
+          const savedChapter = parsed.chapter6Completed ? Math.max(7, Number(parsed.journeyChapterNumber) || 7) : Math.max(1, Number(parsed.activeStoryChapter) || 1);
+          const intervalBase = parsed.merchantLastChapter > 0 ? parsed.merchantLastChapter : savedChapter;
+          parsed.merchantNextChapter = intervalBase + 4 + Math.floor(Math.random() * 3);
+        }
+        if (!Array.isArray(parsed.merchantStock)) parsed.merchantStock = [];
+        if (parsed.merchantReturnScene === undefined) parsed.merchantReturnScene = null;
+        if (!Array.isArray(parsed.sideQuestHistory)) parsed.sideQuestHistory = [];
+        if (!parsed.sideQuests || typeof parsed.sideQuests !== 'object') parsed.sideQuests = null;
+        if (!parsed.mysteryReveals || typeof parsed.mysteryReveals !== 'object') parsed.mysteryReveals = {};
         if (typeof parsed.chaptersPlayedToday !== 'number') parsed.chaptersPlayedToday = 1;
         if (typeof parsed.dailyCurrentChapter !== 'number') parsed.dailyCurrentChapter = 1;
         if (parsed.dailyLockedNextScene === undefined) parsed.dailyLockedNextScene = null;
@@ -8188,6 +8410,7 @@ function advanceToMainScene(nextId) {
         if (parsed.lastCompletedDate === undefined) parsed.lastCompletedDate = null;
         if (typeof parsed.streakCycleId !== 'number') parsed.streakCycleId = 0;
         if (!Array.isArray(parsed.streakRewardClaims)) parsed.streakRewardClaims = [];
+        if (!Array.isArray(parsed.inventory)) parsed.inventory = [];
         if (typeof parsed.randomFindsInChapter !== 'number') parsed.randomFindsInChapter = 0;
         if (!Array.isArray(parsed.seenEncounters)) parsed.seenEncounters = [];
         if (!Array.isArray(parsed.seenWorldEvents)) parsed.seenWorldEvents = [];
@@ -8195,6 +8418,21 @@ function advanceToMainScene(nextId) {
         if (parsed.lastCompletedDate === null && parsed.sceneId !== 'daily_rest') parsed.chaptersPlayedToday = 0;
         if (typeof parsed.chapter6Completed !== 'boolean') parsed.chapter6Completed = false;
         if (typeof parsed.journeyChapterNumber !== 'number') parsed.journeyChapterNumber = 7;
+        if (typeof parsed.totalChaptersCompleted !== 'number') {
+          const currentChapter = Math.max(Number(parsed.activeStoryChapter) || 0, sceneChapterNumber(parsed.pendingNextScene) || sceneChapterNumber(parsed.sceneId) || 0);
+          parsed.totalChaptersCompleted = parsed.chapter6Completed
+            ? Math.max(6, (Number(parsed.journeyChapterNumber) || 7) - 1)
+            : Math.max(0, Math.min(5, currentChapter - 1));
+        }
+        if (!Array.isArray(parsed.oracleFragmentMilestones)) {
+          parsed.oracleFragmentMilestones = [];
+          const earnedMilestones = Math.floor(parsed.totalChaptersCompleted / 6);
+          for (let milestone = 1; milestone <= earnedMilestones; milestone++) {
+            parsed.oracleFragmentMilestones.push(milestone);
+            parsed.inventory.push('oracle_text_fragment');
+          }
+        }
+        parsed.inventory = normalizeInventory(parsed.inventory);
         if (typeof parsed.currentChapterTitle !== 'string') parsed.currentChapterTitle = '';
         if (!Array.isArray(parsed.chapterTitleParts)) parsed.chapterTitleParts = [];
         if (!Array.isArray(parsed.usedChapterTitles)) parsed.usedChapterTitles = [];
@@ -8264,20 +8502,29 @@ function advanceToMainScene(nextId) {
         container.innerHTML = `<p class="text-xs text-indigo-300/60 italic py-2">กระเป๋ายังว่างเปล่า...</p>`;
         return;
       }
-      container.innerHTML = state.inventory.map((itemId, idx) => {
+      const grouped = [];
+      state.inventory.forEach((itemId, idx) => {
+        const entry = grouped.find(item => item.itemId === itemId);
+        if (entry) entry.count += 1;
+        else grouped.push({ itemId, count: 1, firstIndex: idx });
+      });
+      container.innerHTML = grouped.map(({ itemId, count, firstIndex }) => {
         const item = ITEMS_DB[itemId];
         if (!item) return '';
         const badge = item.type === 'consumable'
           ? '<span class="px-1.5 py-0.5 rounded bg-emerald-400/20 text-emerald-200 text-[10px]">ใช้ได้</span>'
-          : '<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 text-[10px]">เครื่องราง</span>';
+          : item.type === 'material'
+            ? '<span class="px-1.5 py-0.5 rounded bg-purple-400/20 text-purple-200 text-[10px]">ชิ้นส่วนตำรา</span>'
+            : '<span class="px-1.5 py-0.5 rounded bg-amber-400/20 text-amber-200 text-[10px]">เครื่องราง</span>';
+        const quantity = count > 1 ? '<span class="ml-1 rounded bg-indigo-400/15 px-1.5 py-0.5 text-[10px] font-bold text-indigo-100">×' + count + '</span>' : '';
         return `
-          <button type="button" data-inv-index="${idx}" class="inv-btn w-full text-left p-2.5 rounded-xl bg-slate-900/65 hover:bg-slate-800/90 border border-white/10 hover:border-amber-300/40 transition flex items-center gap-2.5">
+          <button type="button" data-inv-index="${firstIndex}" class="inv-btn w-full text-left p-2.5 rounded-xl bg-slate-900/65 hover:bg-slate-800/90 border border-white/10 hover:border-amber-300/40 transition flex items-center gap-2.5">
             <div class="w-8 h-8 rounded-lg bg-amber-400/15 border border-amber-300/30 flex items-center justify-center text-amber-300 shrink-0">
               <i data-lucide="${item.icon}" class="w-4 h-4"></i>
             </div>
             <div class="min-w-0 flex-1">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-semibold text-indigo-100 truncate">${item.name}</span>
+                <span class="text-xs font-semibold text-indigo-100 truncate">${item.name}${quantity}</span>
                 ${badge}
               </div>
               <p class="text-[11px] text-indigo-300/75 truncate">${item.desc}</p>
@@ -8449,10 +8696,17 @@ function advanceToMainScene(nextId) {
     }
 
     function analyzeRabbitNumber(st) {
-      const { sp, star, aw, spiritTier, starTier, awarenessTier } = getGaugeTiers(st);
-      const w = st.wisdom || 0;
-      const e = st.empathy || 0;
-      const c = st.courage || 0;
+      const gauge = getGaugeTiers(st);
+      const bias = st.shopProphecyBias || {};
+      const sp = Math.max(0, Math.min(st.maxSpirit || 100, gauge.sp + (Number(bias.spirit) || 0)));
+      const star = gauge.star;
+      const aw = Math.max(1, Math.min(10, gauge.aw + (Number(bias.awareness) || 0)));
+      const spiritTier = sp >= 70 ? 'สูง' : sp >= 35 ? 'ปานกลาง' : 'ต่ำ';
+      const starTier = gauge.starTier;
+      const awarenessTier = aw >= 8 ? 'ลึกซึ้ง' : aw >= 4 ? 'ปานกลาง' : 'เริ่มต้น';
+      const w = (st.wisdom || 0) + (Number(bias.wisdom) || 0);
+      const e = (st.empathy || 0) + (Number(bias.empathy) || 0);
+      const c = (st.courage || 0) + (Number(bias.courage) || 0);
 
       let num = 1;
       let reason = '';
@@ -8486,141 +8740,179 @@ function advanceToMainScene(nextId) {
         reason = `จังหวะสตาร์ตของการเดินทาง (รู้จักตัวเอง ระดับ ${aw}/10) ที่พร้อมเปิดทางใหม่ให้ตัวเองแบบเฟรชๆ`;
       }
 
-      const behavior = RABBIT_BEHAVIORS_9.find(b => b.num === num) || RABBIT_BEHAVIORS_9[0];
+      const baseBehavior = RABBIT_BEHAVIORS_9.find(b => b.num === num) || RABBIT_BEHAVIORS_9[0];
+      const riverProfile = buildSelfDiscoveryProfile(st);
+      const riverCurrent = RIVER_CURRENTS.find(item => item.id === riverProfile.dominantCurrent);
+      const riverDrive = riverCurrent
+        ? riverCurrent.drive
+        : 'ความต้องการทำความเข้าใจสิ่งที่มีความหมายกับตัวเอง';
+      const riverResistance = riverCurrent
+        ? riverCurrent.fear
+        : 'ความไม่แน่ใจว่าการเลือกจะเปลี่ยนแปลงสิ่งสำคัญอย่างไร';
+      const riverValue = riverCurrent
+        ? riverCurrent.value
+        : 'ความซื่อตรงต่อความรู้สึกและการเลือกของตัวเอง';
 
-      const spiritProphecy = spiritTier === 'สูง'
-        ? 'แบตใจเต็มเปี่ยม พร้อมรับมือทุกชาเลนจ์ที่เข้ามา'
+      const spiritContext = spiritTier === 'ต่ำ'
+        ? 'พลังใจที่ลดลงอาจกำลังบอกว่าคุณใช้แรงไปกับบางสิ่งมากเกินกว่าที่ตัวเองมีในตอนนี้'
         : spiritTier === 'ปานกลาง'
-          ? 'แบตใจยังประคองไหว แต่อย่าลืมแบ่งเวลาพักเบรกบ้างนะ'
-          : 'แบตใจใกล้หมดแล้ว ช่วงนี้อ่อนโยนกับตัวเองและตัดเรื่องที่ไม่จำเป็นออกบ้าง';
+          ? 'คุณยังประคองสิ่งต่าง ๆ ไหว แต่อาจต้องสังเกตว่ากำลังฝืนตรงไหนอยู่หรือไม่'
+          : 'พลังใจที่มีอยู่ช่วยให้คุณมองสิ่งที่กำลังเผชิญได้กว้างขึ้น แต่ไม่จำเป็นต้องเข้มแข็งตลอดเวลา';
 
-      const starProphecy = starTier === 'สูง'
-        ? 'เซนส์และอินเนอร์ข้างในสว่างมาก มองเห็นโอกาสใหม่ๆ ได้ไว'
+      const starContext = starTier === 'ต่ำ'
+        ? 'แรงบันดาลใจอาจยังไม่ชัด ไม่จำเป็นต้องรีบตัดสินใจในวันที่มองไม่เห็นทาง'
         : starTier === 'ปานกลาง'
-          ? 'มีแรงบันดาลใจพอสำหรับก้าวต่อไป แค่เลือกใช้ให้ถูกจังหวะ'
-          : 'พลังดาวเริ่มน้อย เป็นสัญญาณให้หยุดพักรับแรงบันดาลใจจากสิ่งรอบตัวก่อน';
-
-      const awarenessProphecy = awarenessTier === 'ลึกซึ้ง'
-        ? 'คุณเข้าใจความต้องการและขอบเขตของตัวเองชัดมาก คำทำนายเลยชี้ไปที่การลงมือสร้างทางของตัวเอง'
-        : awarenessTier === 'ปานกลาง'
-          ? 'คุณเริ่มเห็นแพตเทิร์นความคิดของตัวเองชัดขึ้นเรื่อยๆ แล้ว'
-          : 'คุณเพิ่งเริ่มสำรวจตัวเอง ยังมีมุมเจ๋งๆ อีกเพียบที่รอให้ค้นพบระหว่างทาง';
+          ? 'คุณอาจเริ่มเห็นทางเลือกบางส่วน แม้ภาพทั้งหมดจะยังไม่ปรากฏ'
+          : 'มีพื้นที่ให้ทดลองทางเลือกใหม่ แต่อย่าลืมตรวจสอบว่าทางนั้นยังตรงกับสิ่งที่คุณต้องการจริงหรือไม่';
 
       return {
-        ...behavior,
+        ...baseBehavior,
+        trait: riverCurrent ? riverCurrent.title : 'กระแสที่กำลังเรียนรู้',
+        behavior: riverDrive + ' ขณะเดียวกัน ' + riverResistance + ' สิ่งที่อาจกำลังพยายามรักษาไว้คือ ' + riverValue,
         reason,
         spiritTier,
         starTier,
         awarenessTier,
-        overallProphecy: `${spiritProphecy} ขณะเดียวกัน ${starProphecy} และ${awarenessProphecy}`
+        overallProphecy: 'สิ่งที่กำลังขับเคลื่อนคุณอาจเป็น ' + riverDrive + ' '
+          + 'แต่ก็อาจมีแรงต้านจาก ' + riverResistance + ' '
+          + 'ระดับพลังใจในตอนนี้: ' + spiritContext + ' '
+          + 'จังหวะและโอกาส: ' + starContext + ' '
+          + (riverProfile.secondaryCurrent
+            ? 'อีกมุมที่อาจยังมองไม่เห็นคือ ' + (RIVER_CURRENTS.find(item => item.id === riverProfile.secondaryCurrent)?.drive || 'ความต้องการอีกด้านหนึ่ง') + ' '
+            : 'ยังมีมุมอื่นของเรื่องนี้ที่คำทำนายครั้งเดียวอาจมองไม่ครบ ')
+          + 'คำทำนายนี้เป็นเพียงเลนส์หนึ่งที่ช่วยเปิดมุมมอง ไม่ใช่ข้อสรุปหรือคำสั่ง คุณเลือกได้เองว่าส่วนไหนตรงกับชีวิตและจะทำอย่างไรต่อไป'
+      };
+    }
+
+    // The River of Mind: interpret choices as possible inner currents, never fixed personality labels.
+    const RIVER_CURRENTS = [
+      { id:'freedom', title:'กระแสแห่งอิสรภาพ', words:/อิสระ|เสรี|เปลี่ยนเส้นทาง|ทางเลือก|ข้อจำกัด|ผูกมัด|กรอบ|เป็นตัวเอง/, drive:'ความต้องการมีพื้นที่กำหนดทิศทางชีวิตด้วยตัวเอง', fear:'ความกลัวว่าอิสรภาพอาจมีราคาคือการสูญเสียความมั่นคงหรือความผูกพัน', value:'การได้เลือกด้วยตัวเอง โดยไม่ละเลยสิ่งที่ยังมีความหมาย' },
+      { id:'attachment', title:'สายใยใต้ผิวน้ำ', words:/ผูกพัน|คนรัก|ครอบครัว|เพื่อน|อยู่ข้าง|จากลา|สูญเสีย|ความสัมพันธ์|คิดถึง/, drive:'ความต้องการรักษาความสัมพันธ์และสิ่งที่มีความหมาย', fear:'ความกลัวว่าการเปลี่ยนแปลงหรือการพูดความจริงจะทำให้บางอย่างแตกสลาย', value:'ความผูกพันที่ยังเหลือพื้นที่ให้แต่ละคนเติบโต' },
+      { id:'responsibility', title:'ภาระที่มีความหมาย', words:/รับผิดชอบ|หน้าที่|สัญญา|ภาระ|ดูแล|ช่วยเหลือ|แบก|ต้องทำ/, drive:'ความต้องการรับผิดชอบต่อสิ่งที่ตัวเองให้ความสำคัญ', fear:'ความกลัวว่าหากวางภาระลง จะกลายเป็นคนที่ทอดทิ้งหรือทำให้ใครผิดหวัง', value:'ความรับผิดชอบที่ไม่จำเป็นต้องแลกด้วยการละทิ้งตัวเอง' },
+      { id:'judgment', title:'สายตาที่อยู่ในใจ', words:/ตัดสิน|สายตาคนอื่น|ยอมรับ|คาดหวัง|ผิดหวัง|ถูกมอง|พิสูจน์ตัวเอง/, drive:'ความต้องการได้รับการยอมรับโดยไม่ต้องซ่อนตัวตนทั้งหมด', fear:'ความกลัวว่าจะถูกตัดสิน หากคนอื่นเห็นความต้องการที่แท้จริง', value:'การเป็นตัวเองโดยไม่ใช้สายตาคนอื่นเป็นเครื่องตัดสินคุณค่า' },
+      { id:'certainty', title:'ความกลัวในหมอก', words:/แน่นอน|มั่นใจ|คำตอบ|ความชัดเจน|ไม่รู้|ลังเล|เสี่ยง|คาดเดา|ตัดสินใจไม่ได้/, drive:'ความต้องการเห็นทิศทางที่พอไว้วางใจได้', fear:'ความกลัวการเลือกผิด และการต้องรับมือกับผลลัพธ์ที่ยังคาดเดาไม่ได้', value:'ความชัดเจนที่เกิดจากการสำรวจ ไม่ใช่การรอให้ทุกอย่างรับประกัน' },
+      { id:'vulnerability', title:'เกราะที่เคยปกป้อง', words:/เปิดใจ|ความจริง|ความลับ|อ่อนแอ|กลัว|เจ็บปวด|ปกป้อง|ไว้ใจ/, drive:'ความต้องการได้รับความเข้าใจโดยไม่ต้องสวมเกราะตลอดเวลา', fear:'ความกลัวว่าจะเจ็บซ้ำ หากเปิดเผยส่วนที่เปราะบาง', value:'ความปลอดภัยที่เกิดจากการเลือกเปิดใจอย่างมีขอบเขต' },
+      { id:'change', title:'ทางน้ำที่กำลังเปลี่ยน', words:/เปลี่ยน|เริ่มใหม่|เติบโต|ก้าวต่อ|หยุด|รอ|ทบทวน|เริ่มต้น/, drive:'ความต้องการเติบโตและไม่หยุดอยู่กับสิ่งที่ไม่ตอบโจทย์แล้ว', fear:'ความกลัวว่าการเปลี่ยนทางจะทำให้สิ่งที่สร้างมาสูญเปล่า', value:'การรักษาสิ่งสำคัญไว้ พร้อมอนุญาตให้วิธีเดินทางเปลี่ยนได้' },
+      { id:'control', title:'ความพยายามควบคุมกระแส', words:/ควบคุม|วางแผน|เหตุผล|ข้อมูล|ตรวจสอบ|ระวัง|เตรียมพร้อม|จัดการ/, drive:'ความต้องการสร้างความเข้าใจและเตรียมตัวให้พร้อม', fear:'ความกลัวความไม่แน่นอนที่อยู่นอกเหนือการควบคุม', value:'การแยกให้ออกว่าอะไรควบคุมได้ และอะไรควรรับรู้แล้วปล่อยให้เป็นไป' }
+    ];
+
+    function detectRiverCurrents(text) {
+      const source = String(text || '');
+      return RIVER_CURRENTS.filter(item => item.words.test(source));
+    }
+
+    function buildRiverReading(scene, choice) {
+      const source = [scene && scene.title, scene && scene.location, scene && scene.mood,
+        ...(scene && Array.isArray(scene.paragraphs) ? scene.paragraphs : []),
+        choice && choice.label, choice && choice.log,
+        choice && choice.playerInsight && choice.playerInsight.text].filter(Boolean).join(' ');
+      const currents = detectRiverCurrents(source);
+      const primary = currents[0] || {
+        id:'self-listening', title:'กระแสที่ยังไม่มีชื่อ',
+        drive:'ความต้องการเข้าใจสิ่งที่เกิดขึ้น ก่อนจะเลือกก้าวต่อไป',
+        fear:'ความไม่แน่ใจว่าการเลือกครั้งนี้จะพาสิ่งสำคัญบางอย่างเปลี่ยนไปหรือไม่',
+        value:'ความซื่อตรงต่อตัวเองและการมองเห็นผลกระทบต่อคนรอบข้าง'
+      };
+      const secondary = currents[1] || null;
+      return {
+        primary, secondary,
+        drive:primary.drive,
+        resistance:primary.fear,
+        value:primary.value,
+        tension:secondary
+          ? 'อาจมีกระแสอีกด้านหนึ่งดึงอยู่พร้อมกัน: ' + secondary.drive + ' ขณะที่คุณก็อาจกลัวว่า' + secondary.fear
+          : 'ลองสังเกตว่าความต้องการนี้กำลังชนกับความกลัวหรือความผูกพันอะไรอยู่หรือไม่'
       };
     }
 
     function buildSelfDiscoveryProfile(st) {
-      const w = st.wisdom || 0;
-      const e = st.empathy || 0;
-      const c = st.courage || 0;
-      const maxVal = Math.max(w, e, c);
-      const minVal = Math.min(w, e, c);
-      const isBalanced = (maxVal - minVal) <= 1;
+      const rows = Array.isArray(st.episodeAnalyses) ? st.episodeAnalyses : [];
+      const counts = {};
+      rows.forEach(row => {
+        const ids = Array.isArray(row.riverCurrents) && row.riverCurrents.length
+          ? row.riverCurrents
+          : detectRiverCurrents([row.sceneTitle, row.choiceLabel, row.text].filter(Boolean).join(' ')).map(item => item.id);
+        ids.forEach(id => { counts[id] = (counts[id] || 0) + 1; });
+      });
+      const ranked = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+      const dominant = RIVER_CURRENTS.find(item => item.id === (ranked[0] && ranked[0][0]));
+      const secondary = RIVER_CURRENTS.find(item => item.id === (ranked[1] && ranked[1][0]));
+      const first = rows[0] || null, recent = rows[rows.length - 1] || null;
+      const namesFor = row => row && Array.isArray(row.riverCurrents)
+        ? row.riverCurrents.map(id => RIVER_CURRENTS.find(item => item.id === id)).filter(Boolean).map(item => item.title).join(' และ ') : '';
+      const firstNames = namesFor(first), recentNames = namesFor(recent);
+      const archetypeTitle = dominant ? 'ภาพสะท้อนที่ปรากฏบ่อย: ' + dominant.title : 'แผนที่ใจที่กำลังค่อย ๆ ปรากฏ';
+      const archetypeDesc = rows.length
+        ? 'นี่คือภาพบางส่วนจากการตัดสินใจในสถานการณ์ของเกม ไม่ใช่คำจำกัดความของตัวคุณ ความต้องการหลายด้านอาจอยู่ร่วมกันและเปลี่ยนไปตามคน เวลา และสิ่งที่กำลังเผชิญ คุณเป็นผู้ตัดสินเองว่าส่วนไหนตรงหรือไม่ตรงกับประสบการณ์ของคุณ'
+        : 'การเดินทางยังเพิ่งเริ่มต้น ยังไม่มีข้อมูลมากพอให้เห็นรูปแบบ และไม่จำเป็นต้องรีบสรุปว่าตัวเองเป็นใคร';
+      const shiningStar = dominant ? 'สิ่งที่การเลือกหลายครั้งอาจกำลังให้ความสำคัญ: ' + dominant.value : 'ยังไม่มีรูปแบบเด่นชัด สิ่งที่มีความหมายกับคุณอาจปรากฏชัดขึ้นเมื่อเดินทางต่อ';
+      const blindSpot = dominant ? 'อีกด้านที่อาจกำลังทำงานอยู่: ' + dominant.fear + ' ความกลัวนี้อาจเป็นทั้งสิ่งที่เคยช่วยปกป้องคุณ และสิ่งที่ทำให้บางทางเลือกดูยากขึ้น' : 'บางความรู้สึกอาจยังไม่มีชื่อ และไม่จำเป็นต้องรีบตีความมัน';
+      const decisionStyle = secondary ? 'มีหลายแรงที่ปรากฏร่วมกัน: ' + dominant.drive + ' ขณะเดียวกันก็มี ' + secondary.drive : dominant ? 'กระแสที่พบซ้ำ: ' + dominant.drive : 'รูปแบบการเลือกยังเปิดกว้างและเปลี่ยนแปลงได้';
+      const growthNote = first && recent
+        ? 'ช่วงแรกของการเดินทางมีภาพของ ' + (firstNames || 'การสำรวจสิ่งที่อยู่ตรงหน้า') + ' ส่วนการเลือกช่วงล่าสุดสะท้อน ' + (recentNames || 'มุมมองที่อาจกำลังเปลี่ยนไป') + ' นี่ไม่ใช่คะแนนพัฒนาการ แต่เป็นร่องรอยให้เห็นว่าความสนใจและวิธีมองสถานการณ์อาจขยับไปอย่างไร'
+        : 'เมื่อมีประสบการณ์มากขึ้น ภาพช่วงต้นและช่วงหลังของการเดินทางจะช่วยให้เห็นความเปลี่ยนแปลง โดยไม่ต้องวัดว่าใครเติบโตได้เร็วหรือช้ากว่า';
+      return { archetypeTitle, archetypeDesc, shiningStar, blindSpot, decisionStyle, growthNote, dominantCurrent:dominant && dominant.id, secondaryCurrent:secondary && secondary.id };
+    }
 
-      let archetypeTitle = 'สายสมดุลไวบ์ดีแห่งผืนฟ้า';
-      let archetypeDesc = 'คุณบาลานซ์ทั้งเหตุผล ความอ่อนโยน และความกล้าได้ลงตัวมาก ทำให้เห็นภาพรวมของชีวิตแบบไม่ทิ้งความรู้สึกของใครไว้ข้างหลัง';
-      let shiningStar = 'สกิลการปรับตัวและเลือกโหมดรับมือให้เข้ากับแต่ละสถานการณ์ได้เนียนกริบ';
-      let blindSpot = 'บางทีการพยายามบาลานซ์ทุกอย่างอาจทำให้เปลืองแบตใจเกินไป ลองอนุญาตให้ตัวเองเอนเอียงตามใจตัวเองดูบ้างก็ได้นะ';
-      let reflectionQuestion = 'ช่วงนี้มีเรื่องอะไรที่คุณพยายามทำให้ลงตัวเพื่อทุกคน จนลืมถามตัวเองว่าเราแฮปปี้ไหมอยู่หรือเปล่า?';
+    function buildSharedJourneyReflection() {
+      const memory = loadMoonMemory();
+      const moments = memory.journey && Array.isArray(memory.journey.moments) ? memory.journey.moments : [];
+      const stage = moments.length >= 24 ? 4 : moments.length >= 15 ? 3 : moments.length >= 8 ? 2 : moments.length >= 3 ? 1 : 0;
+      const lines = [
+        'มูน่ากำลังเรียนรู้ว่าการเดินทางไม่ได้มีคำตอบสำเร็จรูป และยังเปิดใจรับประสบการณ์ใหม่',
+        'มูน่าเริ่มจำได้ว่าการเลือกแต่ละครั้งมีเหตุผลและความรู้สึกอยู่เบื้องหลัง',
+        'มูน่าเริ่มเชื่อมโยงเรื่องราวต่าง ๆ และมองเห็นว่าคนคนหนึ่งมีหลายด้านได้',
+        'มูน่าเรียนรู้ที่จะอยู่กับความเปลี่ยนแปลง โดยไม่รีบตัดสินตัวเองหรือผู้อื่น',
+        'มูน่ามองการเติบโตเป็นการเดินทางที่ไม่มีรูปแบบเดียว และพร้อมเรียนรู้ต่อไป'
+      ];
+      const latest = moments[moments.length - 1];
+      return { stage, title:['เริ่มเดินทางด้วยกัน','เริ่มจดจำสิ่งสำคัญ','เชื่อมโยงประสบการณ์','มองเห็นความเปลี่ยนแปลง','เติบโตไปพร้อมกัน'][stage],
+        text:lines[stage] + (latest && latest.sceneTitle ? ' ความทรงจำล่าสุดของเราคือ ' + latest.sceneTitle + ' — ' + (latest.moonaNote || 'อีกหนึ่งประสบการณ์ที่ทำให้เราเข้าใจโลกกว้างขึ้น') : ' ทุกประสบการณ์ใหม่จะค่อย ๆ เติมเรื่องราวของเรา') };
+    }
 
-      if (!isBalanced) {
-        if (e >= w && e >= c) {
-          archetypeTitle = 'สายฮีลใจผู้รับฟังแห่งแสงดาว';
-          archetypeDesc = 'หัวใจคุณเซนซิทีฟกับความรู้สึกคนรอบข้างมาก มักเลือกปลอบ รับฟัง และเป็นเซฟโซนให้คนอื่นก่อนเสมอ';
-          shiningStar = 'สกิล Empathy ตัวตึง ที่ทำให้คนอยู่ใกล้รู้สึกอุ่นใจและกล้าเปิดใจเล่าความจริง';
-          blindSpot = 'คุณอาจเผลอแบกความเครียดของคนอื่นมาไว้กับตัว จนลืมขีดเส้นแบ่งเพื่อดูแลใจตัวเอง';
-          reflectionQuestion = 'วันนี้คุณใจดีกับตัวเองเท่ากับที่ใจดีกับคนอื่นแล้วหรือยัง?';
-        } else if (w >= e && w >= c) {
-          archetypeTitle = 'นักถอดรหัสใจและจักรวาล';
-          archetypeDesc = 'คุณมองโลกด้วยความสงสัยใคร่รู้และตรรกะ ชอบแกะเหตุและผลเบื้องหลังปัญหา เพื่อหาทางออกที่เวิร์กที่สุด';
-          shiningStar = 'ความรอบคอบและการจับแพตเทิร์นที่คนอื่นมองข้าม ทำให้รับมือกับความสับสนได้ดีมาก';
-          blindSpot = 'บางครั้งการคิดวิเคราะห์เยอะเกินไปอาจทำให้ติดลูปโอเวอร์ธิงก์ จนลังเลที่จะลองก้าวแรก';
-          reflectionQuestion = 'มีเรื่องไหนที่คุณมัวแต่คิดหาแผนที่เพอร์เฟกต์ จนยังไม่กล้ากดปุ่มเริ่มสักทีไหม?';
-        } else {
-          archetypeTitle = 'สายลุยจุดไฟในคืนมืด';
-          archetypeDesc = 'คุณเป็นสายลงมือทำจริง กล้าชนกับความไม่แน่นอน และพร้อมออกหน้าซัพพอร์ตหรือนำทางเวลาสถานการณ์ตึง';
-          shiningStar = 'ความเด็ดเดี่ยวและความกล้าที่เปลี่ยนความกังวลให้กลายเป็นแอ็กชันได้ทันที';
-          blindSpot = st.spirit < 60
-            ? 'คุณลุยหนักมากจนแบตใจลดฮวบ อย่าลืมว่าแม้แต่ตัวเอกที่เก่งที่สุดก็ต้องกดพักชาร์จพลังนะ'
-            : 'บางทีความเร็วในการพุ่งไปข้างหน้าอาจทำให้พลาดฟังเสียงเบาๆ ของตัวเองและคนรอบข้าง';
-          reflectionQuestion = 'ถ้าลองลดสปีดลงสักนิดในวันนี้ คุณอยากหยุดสังเกตอะไรที่เคยวิ่งผ่านไป?';
-        }
-      }
-
-      const decisionStyle = (st.usedAstrolabeCount || 0) > 0
-        ? 'คุณรู้จักเช็กข้อมูลและขอทริคก่อนตัดสินใจ (ใช้เข็มทิศดารา ' + st.usedAstrolabeCount + ' ครั้ง)'
-        : 'คุณเชื่อมั่นในเซนส์และมุมมองของตัวเองแบบไม่พึ่งคำใบ้เลย';
-
-      const careStyle = (st.usedItemsCount || 0) > 0
-        ? 'แถมรู้จักหยุดเติมเอเนอร์จี้ให้ตัวเองในจังหวะที่พอดีด้วย'
-        : 'และมีความอึดสูงมากในการลุยต่อด้วยพลังใจที่มีอยู่';
-
-      return {
-        archetypeTitle,
-        archetypeDesc,
-        shiningStar,
-        blindSpot,
-        decisionStyle: decisionStyle + ' ' + careStyle,
-        reflectionQuestion
-      };
+    function recordSharedJourneyGrowth(episode) {
+      if (!episode) return;
+      const memory = loadMoonMemory();
+      if (!memory.journey || typeof memory.journey !== 'object') memory.journey = { moments: [], moonaGrowthStage: 0 };
+      if (!Array.isArray(memory.journey.moments)) memory.journey.moments = [];
+      const runId = getCurrentMemoryRunId();
+      const key = 'journey:' + runId + ':' + episode.step + ':' + stableMemoryHash(episode.sceneTitle + '|' + episode.choiceLabel);
+      if (memory.journey.moments.some(item => item.key === key)) return;
+      const currents = Array.isArray(episode.riverCurrents) ? episode.riverCurrents : [];
+      const moonaNote = currents.includes('freedom') || currents.includes('change')
+        ? 'มูน่าเริ่มเข้าใจว่าการเปลี่ยนเส้นทางไม่ได้ลบความหมายของเส้นทางเดิม'
+        : currents.includes('attachment') || currents.includes('responsibility')
+          ? 'มูน่าเรียนรู้ว่าความผูกพันและความรับผิดชอบสามารถเติบโตไปพร้อมกับการเคารพตัวเอง'
+          : currents.includes('certainty') || currents.includes('control')
+            ? 'มูน่าเริ่มยอมรับว่าบางคำตอบจะชัดขึ้นระหว่างทาง ไม่จำเป็นต้องรู้ทุกอย่างก่อนเริ่ม'
+            : 'มูน่าเรียนรู้ว่าประสบการณ์เดียวกันอาจมีความหมายได้มากกว่าหนึ่งแบบ';
+      memory.journey.moments.push({ key, runId, step:episode.step, sceneTitle:episode.sceneTitle, currents, choiceLabel:episode.choiceLabel, moonaNote, at:Date.now() });
+      memory.journey.moments = memory.journey.moments.slice(-120);
+      const count = memory.journey.moments.length;
+      memory.journey.moonaGrowthStage = count >= 24 ? 4 : count >= 15 ? 3 : count >= 8 ? 2 : count >= 3 ? 1 : 0;
+      saveMoonMemory(memory);
     }
 
     function buildEpisodeAnalysis(scene, ch, isRandomEnc, isWorldEvent, stepNum) {
-      let title = '';
-      let text = '';
-      let styleTag = 'สมดุล';
-
-      if (ch.playerInsight) {
-        title = ch.playerInsight.title;
-        text = ch.playerInsight.text;
-      } else {
-        const eff = ch.effects || {};
-        if ((eff.wisdom || 0) > 0) {
-          styleTag = 'สายปัญญาโหร';
-          title = 'นักวิเคราะห์เหตุและผล';
-          text = 'คุณเลือกใช้สติและการสังเกตเพื่อทำความเข้าใจสถานการณ์ก่อนลงมือทำ สะท้อนว่าคุณชอบความชัดเจนและมองหาทางออกที่เป็นระบบ';
-        } else if ((eff.empathy || 0) > 0) {
-          styleTag = 'สายเมตตาฮีลใจ';
-          title = 'ผู้รับฟังและโอบกอดความรู้สึก';
-          text = 'คุณให้ความสำคัญกับความรู้สึกของตัวเองและคนรอบข้างเป็นอันดับแรก สะท้อนความอ่อนโยนและพลังใจที่พร้อมซัพพอร์ตผู้อื่น';
-        } else if ((eff.courage || 0) > 0) {
-          styleTag = 'สายความกล้าลุย';
-          title = 'ผู้กล้าก้าวออกจากคอมฟอร์ตโซน';
-          text = 'คุณตัดสินใจเดินหน้าและรับมือกับความท้าทายตรงหน้าโดยไม่ลังเล สะท้อนความเด็ดเดี่ยวและพร้อมเรียนรู้จากการลงมือทำ';
-        } else if ((eff.awareness || 0) > 0 || (eff.spirit || 0) > 0) {
-          styleTag = 'สายดูแลใจตัวเอง';
-          title = 'ผู้รู้จักจังหวะชาร์จพลังและทบทวนใจ';
-          text = 'คุณเลือกชะลอจังหวะเพื่อฟังเสียงภายในและเติมแบตใจให้ตัวเอง สะท้อนการรู้จักดูแลขอบเขตและพลังงานชีวิต';
-        } else if ((eff.starlight || 0) > 0) {
-          styleTag = 'สายเชื่อมโยงสัญชาตญาณ';
-          title = 'ผู้เปิดรับแรงบันดาลใจรอบตัว';
-          text = 'คุณเลือกเก็บเกี่ยวพลังงานและโอกาสจากสิ่งแวดล้อมรอบข้าง เพื่อเตรียมพร้อมสำหรับก้าวถัดไป';
-        } else {
-          title = 'ผู้เรียนรู้จากทุกสถานการณ์';
-          text = 'ทุกการเลือกแม้ในจังหวะเร่งรีบหรือลังเล ล้วนสะท้อนวิธีที่คุณตอบสนองต่อแรงกดดันในชีวิตจริง';
-        }
-      }
-
-      const eff = ch.effects || {};
-      if ((eff.wisdom || 0) > 0) styleTag = 'ปัญญาโหร';
-      else if ((eff.empathy || 0) > 0) styleTag = 'เมตตา';
-      else if ((eff.courage || 0) > 0) styleTag = 'ความกล้า';
-      else if ((eff.awareness || 0) > 0) styleTag = 'เข้าใจตัวเอง';
-
+      const river = buildRiverReading(scene, ch);
+      const label = ch && ch.label ? ch.label : 'การตัดสินใจครั้งนี้';
+      const currents = detectRiverCurrents([
+        scene && scene.title, scene && scene.location, scene && scene.mood,
+        ...(scene && Array.isArray(scene.paragraphs) ? scene.paragraphs : []),
+        label, ch && ch.log, ch && ch.playerInsight && ch.playerInsight.text
+      ].filter(Boolean).join(' '));
+      const title = river.primary.title;
+      const text = 'สิ่งที่เห็นบนผิวน้ำ: คุณเลือก' + label + ' ในสถานการณ์นี้ '
+        + 'แรงขับที่อาจอยู่ข้างใต้คือ ' + river.drive + ' '
+        + 'ขณะเดียวกันอาจมีแรงต้านจาก ' + river.resistance + ' '
+        + river.tension + ' '
+        + 'สิ่งที่การเลือกนี้อาจพยายามรักษาไว้คือ ' + river.value
+        + ' นี่เป็นเพียงสมมติฐานให้ลองตรวจสอบกับประสบการณ์ของตัวเอง ไม่ใช่ข้อสรุปว่าคุณเป็นคนแบบใด';
       return {
-        step: stepNum,
-        sceneTitle: scene.title,
-        choiceLabel: ch.label,
-        styleTag,
-        title,
-        text
+        step:stepNum, sceneTitle:scene && scene.title || 'เหตุการณ์ระหว่างทาง',
+        choiceLabel:label, styleTag:'The River of Mind', title, text,
+        riverCurrents:currents.map(item => item.id),
+        riverDrive:river.drive, riverResistance:river.resistance, riverValue:river.value
       };
     }
 
@@ -8628,16 +8920,19 @@ function advanceToMainScene(nextId) {
       const ending = ENDINGS_DB[state.ended];
       const profile = buildSelfDiscoveryProfile(state);
       const rabbit = analyzeRabbitNumber(state);
+      const sharedJourney = buildSharedJourneyReflection();
       const lines = [
-        '🌙 My Vibe Check จากเกม มูน่า: โหรกระต่ายสายมู',
-        `ระดับเข้าใจตัวเอง (เครื่องนี้): Lv.${deviceProfile.moonaLevel} - ${getDeviceSelfLevelTitle(deviceProfile.moonaLevel)} (เล่นรอบที่ ${deviceProfile.playCount})`,
-        `ฉากจบ: ${ending.title}`,
-        `เลขโหรกระต่ายของคุณ: หมายเลข ${rabbit.num} (${rabbit.name} - ${rabbit.trait})`,
-        `สรุปไวบ์คำทำนาย: ${rabbit.overallProphecy}`,
-        `ตัวตนของคุณ: ${profile.archetypeTitle}`,
-        `จุดแข็ง: ${profile.shiningStar}`,
-        `มุมที่ควรดูแล: ${profile.blindSpot}`,
-        `คำถามชวนคิดจากมูน่า: "${profile.reflectionQuestion}"`
+        '🌙 บันทึกการเดินทางกับมูน่า: โหรกระต่าย',
+        `ระดับการเดินทางร่วมกัน: Lv.${deviceProfile.moonaLevel} (รอบที่ ${deviceProfile.playCount})`,
+        `ฉากจบของเรื่องราว: ${ending.title}`,
+        `เลขโหรกระต่าย: หมายเลข ${rabbit.num} (${rabbit.name})`,
+        `มุมมองจากคำทำนาย: ${rabbit.overallProphecy}`,
+        `ภาพสะท้อนจากการเดินทาง: ${profile.archetypeTitle}`,
+        `สิ่งที่อาจกำลังให้ความสำคัญ: ${profile.shiningStar}`,
+        `อีกด้านที่อาจกำลังทำงานอยู่: ${profile.blindSpot}`,
+        `การเปลี่ยนแปลงระหว่างทาง: ${profile.growthNote}`,
+        `เติบโตไปพร้อมมูน่า: ${sharedJourney.text}`,
+        'คุณเป็นคนเลือกเองว่าจะเก็บมุมมองใดไว้ และจะนิยามเส้นทางต่อไปอย่างไร'
       ];
       const text = lines.join('\n');
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -8670,26 +8965,26 @@ function advanceToMainScene(nextId) {
       {
         step: 2,
         id: 'mile_2',
-        title: 'ก้าวแรกนอกเซฟโซน (2 ก้าว)',
-        text: 'พอกล้าก้าวออกจากคอมฟอร์ตโซน คุณเริ่มเห็นเลยว่าตัวเองรับมือกับเรื่องใหม่ๆ ด้วยความอยากรู้อยากเห็นหรือความระวังตัว'
+        title: 'เริ่มสังเกตกระแสของตัวเอง (2 ก้าว)',
+        text: 'เมื่อเจอสถานการณ์ใหม่ ลองสังเกตว่าคุณกำลังเคลื่อนไปหาสิ่งที่ต้องการ หรือกำลังถอยห่างจากสิ่งที่กลัว'
       },
       {
         step: 5,
         id: 'mile_5',
-        title: 'กระจกกลางทาง (5 ก้าว)',
-        text: 'ยิ่งเดินไกลและเจอคนหลากหลาย คุณยิ่งแยกออกชัดขึ้นว่าอันไหนคือเสียงกดดันจากคนอื่น และอันไหนคือเสียงหัวใจตัวเอง'
+        title: 'เสียงของตัวเองท่ามกลางเสียงอื่น (5 ก้าว)',
+        text: 'เมื่อความคาดหวังของคนอื่นกับความต้องการของคุณไม่ตรงกัน คุณเริ่มมองเห็นความแตกต่างนั้นหรือยัง'
       },
       {
         step: 8,
         id: 'mile_8',
-        title: 'นิ่งได้แม้ยังไม่เห็นปลายทาง (8 ก้าว)',
-        text: 'ต่อให้ข้างหน้าจะยังเบลอๆ ไม่รู้จะออกหัวหรือก้อย แต่คุณเริ่มเชื่อใจในวิธีคิดและการตัดสินใจของตัวเองมากขึ้นแล้ว'
+        title: 'อยู่กับความไม่แน่นอน (8 ก้าว)',
+        text: 'คุณไม่จำเป็นต้องมีคำตอบครบทุกข้อก่อนก้าวต่อ ลองดูว่าความไม่แน่นอนกำลังทำให้คุณปกป้องอะไร'
       },
       {
         step: 10,
         id: 'mile_10',
-        title: 'เข้าใจผืนฟ้าในใจตัวเอง (10+ ก้าว)',
-        text: 'ระยะทางพิสูจน์แล้วว่าคำตอบไม่ได้ซ่อนอยู่ที่ปลายทาง แต่ก่อตัวขึ้นจากทุกช้อยส์ที่คุณเลือกอย่างจริงใจ'
+        title: 'เห็นรูปแบบของสายน้ำ (10+ ก้าว)',
+        text: 'การเดินทางไม่ได้พิสูจน์ว่าคุณเป็นใครตายตัว แต่มันทำให้เห็นว่าความต้องการ ความกลัว และสิ่งสำคัญของคุณสัมพันธ์กันอย่างไร'
       }
     ];
 
@@ -8725,6 +9020,11 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
     function renderAll() {
       refreshDailyProgress();
       renderTimeTheme();
+      ensureSideQuests();
+      const moonEl = document.getElementById('stat-moon-text');
+      const expEl = document.getElementById('stat-exp-text');
+      if (moonEl) moonEl.textContent = Math.max(0, Number(state.moonBalance) || 0);
+      if (expEl) expEl.textContent = 'Lv.' + (state.characterLevel || 1) + ' • ' + (state.characterExp || 0) + ' EXP';
       const lv = deviceProfile.moonaLevel || 1;
       const plays = deviceProfile.playCount || 1;
       const lvTitle = getDeviceSelfLevelTitle(lv);
@@ -8754,11 +9054,14 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       document.getElementById('reflection-count').textContent = (state.episodeAnalyses || []).length;
 
       renderInventory();
+      renderHunger();
 
       const logEl = document.getElementById('story-log');
       const choicesEl = document.getElementById('choices-container');
+      const sideQuestEl = document.getElementById('side-quest-container');
 
       if (state.ended) {
+        if (sideQuestEl) sideQuestEl.innerHTML = '';
         const ending = ENDINGS_DB[state.ended];
         document.getElementById('header-chapter').textContent = `บทสรุป • ${ending.title}`;
         document.getElementById('scene-badge').textContent = ending.badge;
@@ -8805,23 +9108,28 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
             <div class="p-3.5 rounded-xl bg-slate-950/55 border border-cyan-300/30 space-y-2">
               <div class="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                 <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                เส้นทางที่สะท้อนตัวตนของคุณ: ${profile.archetypeTitle}
+                กระแสที่เริ่มปรากฏในการเดินทาง: ${profile.archetypeTitle}
               </div>
               <p class="text-xs text-indigo-100 leading-relaxed">${profile.archetypeDesc}</p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
                 <div class="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-400/25">
-                  <div class="font-semibold text-emerald-200">⭐ สกิลตัวตึงของคุณ</div>
+                  <div class="font-semibold text-emerald-200">สิ่งที่อาจกำลังให้ความสำคัญ</div>
                   <p class="text-indigo-100/90 mt-0.5 leading-relaxed">${profile.shiningStar}</p>
                 </div>
                 <div class="p-2.5 rounded-lg bg-rose-500/10 border border-rose-400/25">
-                  <div class="font-semibold text-rose-200">🌙 จุดที่ควรฮีลเพิ่ม</div>
+                  <div class="font-semibold text-rose-200">อีกด้านที่อาจกำลังทำงานอยู่</div>
                   <p class="text-indigo-100/90 mt-0.5 leading-relaxed">${profile.blindSpot}</p>
                 </div>
               </div>
-              <p class="text-xs text-indigo-200/90"><strong class="text-amber-200">สไตล์การเล่นของคุณ:</strong> ${profile.decisionStyle}</p>
-              <div class="p-2.5 rounded-lg bg-amber-400/10 border border-amber-300/30 text-xs text-amber-100 italic">
-                🌙 ถ้อยคำที่อาจอยากเก็บไว้: "${profile.reflectionQuestion}"
+              <p class="text-xs text-indigo-200/90"><strong class="text-amber-200">แรงขับที่ปรากฏ:</strong> ${profile.decisionStyle}</p>
+              <div class="p-2.5 rounded-lg bg-amber-400/10 border border-amber-300/30 text-xs text-amber-100">
+                🌙 ภาพที่เปลี่ยนไประหว่างทาง: ${profile.growthNote}
               </div>
+              <div class="p-2.5 rounded-lg bg-indigo-500/10 border border-indigo-300/25 text-xs text-indigo-100">
+                <strong class="text-cyan-200">เติบโตไปพร้อมมูน่า • ${buildSharedJourneyReflection().title}</strong>
+                <p class="mt-1">${buildSharedJourneyReflection().text}</p>
+              </div>
+              <p class="text-[11px] text-indigo-200/75">คำทำนายและบันทึกนี้เป็นมุมมองหนึ่ง คุณเลือกได้เองว่าจะเชื่อ ตีความใหม่ หรือไม่เห็นด้วย</p>
             </div>
 
             ${state.reflections.length > 0 ? `
@@ -8856,7 +9164,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         document.getElementById('btn-copy-profile').addEventListener('click', copyReflectionSummary);
         document.getElementById('btn-play-again').addEventListener('click', resetGame);
       } else {
-        const scene = SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId];
+        const scene = state.sceneId === 'merchant_stall' ? buildMerchantScene() : (SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId]);
         document.getElementById('header-chapter').textContent = state.journeyChapterNumber >= 7 && state.currentChapterTitle ? state.currentChapterTitle : scene.chapter;
         document.getElementById('scene-badge').textContent = scene.badge;
         document.getElementById('scene-title').textContent = scene.title;
@@ -8876,11 +9184,21 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         const memoryDialogue = getMoonMemoryDialogue(state.sceneId);
         const lostMemoryDialogue = consumeLostMemoryNarrative();
         const memoryStory = [memoryDialogue, lostMemoryDialogue].filter(Boolean).map(p => '<p class="text-purple-100/90 italic animate-entry">' + formatMarkdownText(p) + '</p>').join('');
-        const sceneBody = scene.paragraphs.map(p => '<p class="text-indigo-50 animate-entry">' + formatMarkdownText(p) + '</p>').join('') + memoryStory + getStoryMystery(state.sceneId, scene);
+        const riverScene = buildRiverReading(scene, null);
+        const riverPanel = `
+          <section class="mt-3 rounded-xl border border-violet-300/25 bg-violet-950/35 p-3 space-y-1.5">
+            <div class="flex items-center gap-2 text-[11px] font-bold text-violet-200"><span>≈</span> ใต้ผิวน้ำ • The River of Mind</div>
+            <p class="text-xs leading-relaxed text-indigo-100/90"><strong class="text-violet-200">แรงขับที่อาจซ่อนอยู่:</strong> ${riverScene.drive}</p>
+            <p class="text-xs leading-relaxed text-indigo-100/85"><strong class="text-violet-200">แรงต้านที่อาจกำลังทำงาน:</strong> ${riverScene.resistance}</p>
+            <p class="text-xs leading-relaxed text-indigo-100/85"><strong class="text-violet-200">สิ่งที่อาจกำลังพยายามรักษา:</strong> ${riverScene.value}</p>
+            <p class="text-[10px] italic text-violet-200/65">นี่เป็นเพียงมุมมองหนึ่ง ลองตรวจสอบกับความรู้สึกจริงของตัวเอง</p>
+          </section>`;
+        const sceneBody = scene.paragraphs.map(p => '<p class="text-indigo-50 animate-entry">' + formatMarkdownText(p) + '</p>').join('') + memoryStory + getStoryMystery(state.sceneId, scene) + getRandomEventMystery(state.sceneId, scene) + riverPanel;
         logEl.innerHTML = `
           <div class="space-y-2 pb-3 border-b border-white/10">${recentHistory}</div>
           <div class="space-y-3 pt-2">${sceneBody}</div>
         `;
+        if (sideQuestEl) sideQuestEl.innerHTML = renderSideQuestBoard();
         logEl.scrollTop = logEl.scrollHeight;
 
         choicesEl.innerHTML = state.sceneId === 'daily_rest' ? '<div class="rounded-xl border border-amber-300/30 bg-amber-400/10 p-4 text-center text-sm text-amber-100">ครบโควตาเนื้อเรื่องหลัก 2 บทของวันนี้แล้ว<br><span class="text-xs text-indigo-100/70">ความคืบหน้าถูกบันทึกไว้ • กลับมาเล่นต่อได้ในวันถัดไป</span></div>' : scene.choices.map((ch, idx) => {
@@ -8929,6 +9247,11 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       if (state.sceneId === 'daily_rest') { showToast('วันนี้ครบ 2 บทแล้ว กลับมาเล่นต่อได้ในวันพรุ่งนี้'); return; }
       const isRandomEnc = Boolean(RANDOM_ENCOUNTERS[state.sceneId]);
       const isWorldEvent = Boolean(RANDOM_WORLD_EVENTS[state.sceneId]);
+      if (state.sceneId === 'merchant_stall') {
+        const merchantChoice = buildMerchantScene().choices[idx];
+        if (merchantChoice) handleMerchantTrade(merchantChoice);
+        return;
+      }
       const scene = SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId];
       const ch = scene && scene.choices[idx];
       if (!ch) return;
@@ -8946,6 +9269,8 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         return;
       }
 
+      progressSideQuests('decision');
+      if (isRandomEnc || isWorldEvent) progressSideQuests('event');
       recordNarrativeMemory(state.sceneId, scene, ch, isRandomEnc, isWorldEvent);
 
       if (ch.costStar) {
@@ -8958,7 +9283,9 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         const statVal = state[ch.check.stat] || 0;
         const skillBonus = astroCheckBonus(ch.check.stat);
         const total = statVal + roll + skillBonus;
-        const passed = total >= ch.check.target;
+        const hungerPenalty = hungerChallengePenalty();
+        const hiddenTarget = Math.max(2, Math.min(12, ch.check.target + (Number(state.challengeShift) || 0) + hungerPenalty));
+        const passed = total >= hiddenTarget;
         state.logs.push({
           type: 'roll',
           text: `${passed ? '✨ จังหวะนี้เป็นใจให้มูน่า' : '🌙 ครั้งนี้ยังไม่เป็นอย่างหวัง'} ${passed ? ch.check.successMsg : ch.check.failMsg}`
@@ -8981,10 +9308,10 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         if (ch.effects.spirit) state.spirit = Math.max(0, Math.min(state.maxSpirit, state.spirit + ch.effects.spirit));
         if (ch.effects.starlight) state.starlight = Math.max(0, Math.min(state.maxStarlight, state.starlight + ch.effects.starlight));
         if (ch.effects.awareness) state.selfAwareness = Math.max(1, Math.min(10, ((typeof state.selfAwareness === 'number') ? state.selfAwareness : 1) + ch.effects.awareness));
-        if (ch.effects.addItem && !state.inventory.includes(ch.effects.addItem)) {
-          state.inventory.push(ch.effects.addItem);
+        if (ch.effects.addItem) {
+          const added = addInventoryItem(ch.effects.addItem);
           const item = ITEMS_DB[ch.effects.addItem];
-          if (item) showToast('มูน่าได้รับของฝากจากการเดินทางแล้ว');
+          if (added && item) showToast('มูน่าได้รับ ' + item.name + ' จากการเดินทางแล้ว');
         }
         if (ch.effects.addTruth && !state.truths.includes(ch.effects.addTruth)) {
           state.truths.push(ch.effects.addTruth);
@@ -8996,16 +9323,8 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         }
       }
 
-      // NPC มอบของฝากแบบสุ่มให้มูน่า โดยไม่เปิดเผยชนิดไอเทมล่วงหน้า
-      if(isRandomEnc){
-        const giftPool=['tea','lantern_charm','honey_bun','mirror_shard'];
-        if(giftPool.length){
-          const giftedId=giftPool[Math.floor(Math.random()*giftPool.length)];
-          state.inventory.push(giftedId);
-          state.logs.push({type:'system',text:'🎁 '+(scene.title||'เพื่อนร่วมทาง')+' มอบของฝากให้มูน่าเพื่อเป็นกำลังใจในการเดินทาง'});
-          showToast('NPC มอบของฝากให้มูน่าแล้ว');
-        }
-      }
+      // ทุกสถานการณ์สุ่มให้ไอเทมตามสถานที่ ตัวละคร และเนื้อเรื่องของเหตุการณ์
+      if (isRandomEnc || isWorldEvent) grantStoryItemDrop(scene, state.sceneId);
 
       // Unlock healing keyword (20 total)
       if (!Array.isArray(state.healingKeywords)) state.healingKeywords = [];
@@ -9026,6 +9345,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       if (!Array.isArray(state.episodeAnalyses)) state.episodeAnalyses = [];
       const epAnalysis = buildEpisodeAnalysis(scene, ch, isRandomEnc, isWorldEvent, state.episodeAnalyses.length + 1);
       state.episodeAnalyses.push(epAnalysis);
+      recordSharedJourneyGrowth(epAnalysis);
 
       if (ch.playerInsight) {
         state.reflections.push(ch.playerInsight);
@@ -9152,7 +9472,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       if ((state.chaptersPlayedToday || 0) >= 2) state.sceneId = 'daily_rest';
       saveState();
       renderAll();
-      showToast(`เริ่มรอบที่ ${deviceProfile.playCount}! ระดับเข้าใจตัวเองอัปเป็น Lv.${deviceProfile.moonaLevel}`);
+      showToast(`เริ่มรอบที่ ${deviceProfile.playCount}! ระดับการเดินทางของมูน่าเพิ่มเป็น Lv.${deviceProfile.moonaLevel}`);
     }
 
     // 7. Header Controls & Keyboard Shortcuts
@@ -9230,7 +9550,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       const overallHtml = `
         <div class="p-3.5 rounded-xl bg-gradient-to-br from-cyan-500/15 to-indigo-900/40 border border-cyan-300/40 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="font-bold text-xs text-cyan-200">📊 วิเคราะห์ตัวตนจากการเล่นทั้งหมด (${analyses.length} ตอน • Lv.${deviceProfile.moonaLevel} ${getDeviceSelfLevelTitle(deviceProfile.moonaLevel)})</span>
+            <span class="font-bold text-xs text-cyan-200">📊 อ่านกระแสใจจากการเดินทางทั้งหมด (${analyses.length} ตอน • Lv.${deviceProfile.moonaLevel} ${getDeviceSelfLevelTitle(deviceProfile.moonaLevel)})</span>
             <span class="px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[10px] font-bold">เลขโหร No.${rabbit.num}</span>
           </div>
           <div class="text-sm font-bold text-white">${profile.archetypeTitle}</div>
@@ -9241,9 +9561,10 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
             <div class="p-1.5 rounded-lg bg-slate-950/60 border border-amber-400/25 text-amber-200">ความกล้า ${cPct}%</div>
           </div>
           <div class="text-[11px] text-indigo-200/90 space-y-1">
-            <div><strong class="text-emerald-300">จุดแข็ง:</strong> ${profile.shiningStar}</div>
-            <div><strong class="text-rose-300">จุดที่ควรฮีล:</strong> ${profile.blindSpot}</div>
-            <div><strong class="text-amber-300">สไตล์การเล่น:</strong> ${profile.decisionStyle}</div>
+            <div><strong class="text-emerald-300">สิ่งที่อาจกำลังให้ความสำคัญ:</strong> ${profile.shiningStar}</div>
+            <div><strong class="text-rose-300">อีกด้านที่อาจกำลังทำงานอยู่:</strong> ${profile.blindSpot}</div>
+            <div><strong class="text-amber-300">แรงขับที่ปรากฏร่วมกัน:</strong> ${profile.decisionStyle}</div>
+            <div><strong class="text-cyan-300">การเปลี่ยนแปลงระหว่างทาง:</strong> ${profile.growthNote}</div>
           </div>
         </div>
       `;
@@ -9263,8 +9584,8 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
           `).join('');
 
       openModal(
-        '<i data-lucide="eye" class="w-4 h-4 text-cyan-300"></i> สมุดสะท้อนตัวตน (รายตอน & ภาพรวม)',
-        overallHtml + '<div class="text-xs font-bold text-cyan-200 pt-1">📝 บันทึกการวิเคราะห์จากการตอบแต่ละตอน</div>' + perEpisodeHtml
+        '<i data-lucide="eye" class="w-4 h-4 text-cyan-300"></i> สมุดอ่านกระแสใจ (รายตอน & ภาพรวม)',
+        overallHtml + '<div class="p-3 rounded-xl bg-indigo-500/10 border border-indigo-300/25 text-xs text-indigo-100"><strong class="text-cyan-200">เติบโตไปพร้อมมูน่า • ' + buildSharedJourneyReflection().title + '</strong><p class="mt-1">' + buildSharedJourneyReflection().text + '</p></div><div class="text-xs font-bold text-cyan-200 pt-1">📝 บันทึกมุมมองที่ปรากฏใต้การเลือกแต่ละตอน</div>' + perEpisodeHtml
       );
     });
 
@@ -9484,6 +9805,42 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       { id: 'shadow_integration', name: 'ผสานด้านเงา', path: 'shadowWalker', tier: 2, maxLevel: 3, costPerLevel: 1, requires: [{ id: 'shadowWalker', level: 2 }], stat: 'courage', bonus: 1, condition: 'awareness5Empathy7', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness 5 และเมตตา 7 ขึ้นไป' },
       { id: 'eclipse_guardian', name: 'ผู้พิทักษ์คราส', path: 'shadowWalker', tier: 3, maxLevel: 3, costPerLevel: 2, requires: [{ id: 'shadow_integration', level: 2 }], stat: 'courage', bonus: 1, condition: 'awareness7', effect: 'เพิ่มโบนัสความกล้าเมื่อ Self-Awareness อย่างน้อย 7' }
     ];    const STORY_MYSTERY = JSON.parse(`{"1":{"whisper":"เสียงกระซิบจากแนวสนเรียกชื่อมูน่าด้วยน้ำเสียงของปู่โหรา ทั้งที่ไม่มีใครอยู่ตรงนั้น เมื่อหันกลับไป รอยเท้าคู่หนึ่งกลับหันปลายเท้าเข้าหาป่า","clue":"ใต้เปลือกสนมีตราพระจันทร์เสี้ยวซ้อนกันสามชั้น พร้อมข้อความว่า ครั้งนี้อย่าเชื่อแผนที่","shadow":"ในแอ่งน้ำ มูน่าเห็นเงาของตัวเองยืนอยู่ข้างหลัง ทั้งที่ตัวจริงยืนอยู่เพียงลำพัง"},"2":{"whisper":"นาฬิกาทุกเรือนในตลาดเดินไม่ตรงกัน แต่จะหยุดพร้อมกันเมื่อมูน่าเอ่ยชื่อปู่โหรา พ่อค้าบางคนรีบหลบสายตาเหมือนเคยพบเธอมาแล้ว","clue":"บัญชีเก่าบันทึกชื่อมูน่าไว้ก่อนวันที่เธอเกิดหลายสิบปี พร้อมลายมือปู่โหราว่า อย่าให้เธอเห็นฉบับเต็ม","shadow":"เสียงระฆังดังขึ้นจากหอนาฬิกาที่ไม่มีระฆัง"},"3":{"whisper":"ผิวน้ำสะท้อนท้องฟ้าที่ไม่มีดาว แต่กลุ่มดาวรูปกระต่ายกลับปรากฏในน้ำ ทั้งที่บนฟ้าจริงไม่มีอยู่","clue":"เงาสะท้อนขยับช้ากว่ามูน่าหนึ่งจังหวะ และริมฝีปากของมันพูดว่า อย่าตามหาปู่ จงตามหาคนที่ปู่พยายามลืม","shadow":"เสียงจากถ้ำเป็นเสียงของมูน่าเอง แต่พูดถึงเหตุการณ์ที่เธอยังไม่เคยพบ"},"4":{"whisper":"บันทึกการเดินทางของปู่โหราหลายฉบับจบลงด้วยประโยคเดียวกัน แม้วันที่จะต่างกันราวกับเขาเขียนมันซ้ำมาหลายชีวิต","clue":"หน้าสุดท้ายมีลายเซ็นของมูน่าอยู่ใต้คำว่า ผู้เริ่มต้นรอบถัดไป","shadow":"ภาพกระต่ายสองตัวบนเพดานถือเข็มทิศและเศษกระจก ใบหน้าของทั้งคู่ถูกขูดออก"},"5":{"whisper":"เสียงสะท้อนเรียกมูน่าว่า ผู้กลับมา ไม่ใช่ ผู้มาเยือน ประตูทั้งสามบานเผยภาพสถานที่เดียวกันแต่คนละช่วงเวลา","clue":"ผลึกดาราไม่ได้เก็บคำทำนายอนาคต แต่มันเก็บความทรงจำของผู้ที่เคยเลือกเส้นทางนี้มาก่อน และหนึ่งในเสียงนั้นเป็นเสียงของมูน่า","shadow":"บนผนังมีรอยขีดนับจำนวนรอบที่ผ่านไป ตัวเลขถูกลบซ้ำจนอ่านไม่ออก"}} `);
+
+function getMysteryChapterNumber(sceneId) {
+  if (state.chapter6Completed) return Math.max(7, Number(state.journeyChapterNumber) || 7);
+  return Math.max(1, Number(state.activeStoryChapter) || sceneChapterNumber(sceneId) || 1);
+}
+const RANDOM_MYSTERY_LINES = {
+  1: ['มีใครบางคนทิ้งรอยสัญลักษณ์ไว้ก่อนมูน่าจะมาถึง', 'เสียงรอบตัวเงียบลงชั่วครู่ ราวกับโลกกำลังรอฟังคำตอบ'],
+  2: ['ร่องรอยนี้ดูเหมือนถูกสร้างขึ้นเพื่อให้มูน่าพบโดยเฉพาะ', 'สิ่งของชิ้นหนึ่งหันไปทางเดียวกับเข็มทิศ ทั้งที่ไม่มีลม'],
+  3: ['คำบอกเล่าของพยานสองคนขัดแย้งกัน ทั้งคู่กลับจำรายละเอียดเดียวกันได้', 'เงาที่ทอดอยู่บนพื้นไม่ตรงกับตำแหน่งของแสง'],
+  4: ['มีบันทึกเหตุการณ์นี้อยู่ก่อนวันที่มันจะเกิดขึ้น', 'ชื่อของมูน่าปรากฏในหลักฐาน แต่ลายมือไม่ใช่ของปู่โหรา'],
+  5: ['ร่องรอยชิ้นใหม่เชื่อมโยงกับเหตุการณ์ที่มูน่าเคยพบแล้ว', 'บางคนจำมูน่าได้ ทั้งที่เธอยืนยันว่าไม่เคยมาที่นี่'],
+  6: ['ความทรงจำของสถานที่นี้เปลี่ยนไปทุกครั้งที่มูน่าหันกลับมา', 'หลักฐานชิ้นหนึ่งบอกว่ามีคนกำลังแก้ไขเรื่องราวจากเบื้องหลัง'],
+  7: ['เสียงกระซิบเรียกมูน่าว่า ผู้กลับมา และหยุดทันทีเมื่อเธอหันไป', 'เหตุการณ์นี้มีร่องรอยของการเดินทางรอบก่อนซ่อนอยู่'],
+  8: ['บันทึกหลายฉบับเล่าถึงเหตุการณ์เดียวกัน แต่ไม่มีฉบับใดตรงกับความจริงทั้งหมด', 'มีใครบางคนพยายามลบชื่อหนึ่งออกจากความทรงจำของทุกคน'],
+  9: ['ร่องรอยชี้ว่าผู้เฝ้ามองอาจเป็นคนที่มูน่าไว้ใจ', 'สิ่งที่มูน่าจำได้กับสิ่งที่โลกบันทึกไว้เริ่มไม่ตรงกัน'],
+  10: ['หลักฐานทั้งหมดชี้กลับมาที่การตัดสินใจของมูน่าในอดีตที่เธอจำไม่ได้', 'อาจไม่ใช่ปู่โหราที่หายไป แต่อาจเป็นความทรงจำของใครบางคนที่ถูกซ่อนไว้']
+};
+function getRandomEventMystery(sceneId, scene) {
+  if (!RANDOM_ENCOUNTERS[sceneId] && !RANDOM_WORLD_EVENTS[sceneId]) return '';
+  const chapter = getMysteryChapterNumber(sceneId);
+  const tier = Math.min(10, chapter);
+  if (!state.mysteryReveals || typeof state.mysteryReveals !== 'object') state.mysteryReveals = {};
+  const key = sceneId + ':ch' + chapter;
+  if (!Object.prototype.hasOwnProperty.call(state.mysteryReveals, key)) {
+    const lines = RANDOM_MYSTERY_LINES[tier] || RANDOM_MYSTERY_LINES[10];
+    const chance = Math.min(0.92, 0.18 + chapter * 0.065);
+    const hasDeepClue = Math.random() < chance;
+    const clue = lines[Math.floor(Math.random() * lines.length)];
+    state.mysteryReveals[key] = { clue: hasDeepClue ? clue : '', chapter, tier };
+    saveState();
+  }
+  const reveal = state.mysteryReveals[key];
+  const title = scene && scene.title ? ' • ' + scene.title : '';
+  return '<section class="mt-3 rounded-xl border border-fuchsia-300/25 bg-fuchsia-950/35 p-3 text-xs leading-relaxed"><div class="flex items-center justify-between gap-2"><b class="text-fuchsia-200">◈ เงื่อนงำที่ซ่อนอยู่' + title + '</b><span class="shrink-0 rounded-full bg-fuchsia-300/10 px-2 py-0.5 text-[9px] text-fuchsia-100">Mystery ' + tier + '/10</span></div><p class="mt-2 text-purple-100/90">ยิ่งเดินทางลึก ความผิดปกติของเหตุการณ์ยิ่งชัดขึ้น...</p>' + (reveal.clue ? '<p class="mt-2 border-l-2 border-fuchsia-300/50 pl-2 text-fuchsia-100">ร่องรอยที่พบ: ' + reveal.clue + '</p>' : '<p class="mt-2 text-indigo-200/70 italic">ครั้งนี้ยังไม่มีหลักฐานชัดเจน มีเพียงความรู้สึกว่าบางอย่างไม่ปกติ</p>') + '</section>';
+}
+
 function getStoryMystery(sceneId, scene) {
   // เปิดเผยเบาะแสเฉพาะฉากที่เนื้อเรื่องกำหนดไว้เท่านั้น
   const revealScenes = {
