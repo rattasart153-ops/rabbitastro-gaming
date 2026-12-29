@@ -8467,13 +8467,14 @@ function advanceToMainScene(nextId) {
       }, 3000);
     }
 
-    function formatMarkdownText(text) {
+    function formatMarkdownText(value) {
+      const text = String(value == null ? '' : value);
       const escaped = text
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
       if (text.startsWith('> ')) {
-        const inner = escaped.slice(5)
+        const inner = escaped.slice(2)
           .replace(/\*\*(.+?)\*\*/g, '<strong class="text-amber-200 font-semibold">$1</strong>')
           .replace(/\*(.+?)\*/g, '<em class="text-indigo-200">$1</em>');
         return `<blockquote class="border-l-2 border-amber-300/60 pl-3.5 py-1.5 my-1 bg-amber-400/5 rounded-r-xl italic text-amber-100/95">${inner}</blockquote>`;
@@ -9172,8 +9173,20 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         document.getElementById('btn-copy-profile').addEventListener('click', copyReflectionSummary);
         document.getElementById('btn-play-again').addEventListener('click', resetGame);
       } else {
-        const scene = state.sceneId === 'merchant_stall' ? buildMerchantScene() : (SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId]);
-        document.getElementById('header-chapter').textContent = state.journeyChapterNumber >= 7 && state.currentChapterTitle ? state.currentChapterTitle : scene.chapter;
+        const resolvedScene = state.sceneId === 'merchant_stall' ? buildMerchantScene() : (SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId]);
+        // Recover safely when an older/corrupted Local Storage save points to a scene ID
+        // that no longer exists. Previously this left the story panel blank after a JS error.
+        const scene = resolvedScene || SCENES.prologue_1;
+        if (!resolvedScene) {
+          state.sceneId = 'prologue_1';
+          state.pendingNextScene = null;
+          state.logs = Array.isArray(state.logs) ? state.logs : [];
+          state.logs.push({ type: 'system', text: 'กู้คืนฉากเนื้อเรื่องที่ไม่พบแล้ว • เริ่มต่อจากบทนำโดยเก็บข้อมูลการเดินทางเดิมไว้' });
+          saveState();
+        }
+        if (!Array.isArray(scene.paragraphs)) scene.paragraphs = ['มูน่ากลับมาที่หอดูดาวเพื่อเริ่มต้นการเดินทางอีกครั้ง'];
+        if (!Array.isArray(scene.choices)) scene.choices = [];
+        document.getElementById('header-chapter').textContent = state.journeyChapterNumber >= 7 && state.currentChapterTitle ? state.currentChapterTitle : (scene.chapter || 'การเดินทางของมูน่า');
         document.getElementById('scene-badge').textContent = scene.badge;
         document.getElementById('scene-title').textContent = scene.title;
         document.getElementById('location-label').textContent = scene.location;
