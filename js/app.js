@@ -4811,9 +4811,17 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         a[4] + ' เมื่อ ' + c[0]
       ]);
     }
+    // ชื่อแฟนตาซีประจำตัวละคร: สร้างแบบ deterministic เพื่อให้ชื่อเดิมคงที่ทุกครั้งที่โหลดเกม
+    const FANTASY_NAME_ROOTS = ['อาเรน','ลูเมียร์','เซเรน','คาเอล','เอวาริน','โนวา','อัลเทียร์','เอเลน','วาเลน','ไอริส','เรนน์','โซลาริส','เมริเดียน','คีรัน','เอลวิน'];
+    const FANTASY_NAME_TAILS = ['ธารา','เวียร์','ลูนา','อาเธอร์','เซล','ริออน','เอสเทล','วาริน','เนเรีย','ออริน'];
+    function getFantasyCharacterName(index, epithet) {
+      const safeIndex = Math.max(0, Number(index) || 0) % (FANTASY_NAME_ROOTS.length * FANTASY_NAME_TAILS.length);
+      const givenName = FANTASY_NAME_ROOTS[Math.floor(safeIndex / FANTASY_NAME_TAILS.length)] + FANTASY_NAME_TAILS[safeIndex % FANTASY_NAME_TAILS.length];
+      return givenName + ' • ' + epithet;
+    }
     const GENERATED_CHARACTER_IDS = GENERATED_CHARACTER_CATALOG.map((_,i)=>'enc_generated_'+String(i+1).padStart(2,'0'));
     function createGeneratedCharacter(profile,index){
-      const [name,species,dilemma,location,lesson]=profile;
+      const [epithet,species,dilemma,location,lesson]=profile;\n      const name = getFantasyCharacterName(index, epithet);
       const options=[
         {label:'ใช้ปัญญาโหรช่วยมองรากของปัญหา: "'+lesson+'"',effects:{wisdom:2,awareness:1,spirit:2,starlight:1},playerInsight:{title:'ผู้มองเห็นต้นตอ',text:'คุณค่อยๆ แยกปัญหาที่เห็นออกจากความต้องการที่ซ่อนอยู่ได้'},log:name+' เริ่มเห็นต้นตอของความรู้สึกตัวเองชัดขึ้น'},
         {label:'ใช้เมตตารับฟังโดยไม่รีบตัดสิน',effects:{empathy:2,spirit:9,awareness:1},playerInsight:{title:'ผู้ฟังอย่างเข้าใจ',text:'คุณให้พื้นที่กับความรู้สึกโดยไม่จำเป็นต้องรีบแก้ทุกอย่าง'},log:name+' รู้สึกปลอดภัยพอที่จะพูดสิ่งที่เก็บไว้ออกมา'},
@@ -8159,7 +8167,7 @@ const MERCHANT_SCENE = {
   mood: 'พ่อค้าพเนจรกำลังจัดเรียงสินค้าบนผ้ากำมะหยี่เก่า',
   hint: 'บางสิ่งมีค่ามากกว่าราคาที่เขียนไว้',
   paragraphs: [
-    'ระหว่างทาง มูน่าพบรถเข็นคันเล็กที่ไม่เคยเห็นมาก่อน เจ้าของร้านสวมหน้ากากลายจันทร์และทักทายราวกับรู้จักมูน่ามานาน',
+    'ระหว่างทาง มูน่าพบเซเลส วาล์น พ่อค้าข้ามดาราผู้สวมหน้ากากลายจันทร์ เขาทักทายราวกับรู้จักมูน่ามานาน',
     '“เลือกดูได้ตามสบาย นักเดินทาง... ของบางชิ้นอาจเหมาะกับเจ้า มากกว่าที่เจ้าคิด”'
   ], choices: []
 };
