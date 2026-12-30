@@ -4801,6 +4801,17 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         a[4] + ' เมื่อ ' + c[0]
       ]);
     }
+    // เพิ่มชื่อแฟนตาซีให้ตัวละคร โดยคงเนื้อเรื่อง บุคลิก และเจตนาเดิมทั้งหมด
+    const FANTASY_NAME_PARTS_A = ['เอล','ลู','อา','ไค','เซ','โน','มี','เร','ฟา','วา','เอ','ริ','ซา','เท'];
+    const FANTASY_NAME_PARTS_B = ['วิน','เมีย','ริค','ลิน','เรน','ออน','เซีย','ธอร์','เนล','ดรา','มอร์'];
+    const FANTASY_CHARACTER_NAMES = FANTASY_NAME_PARTS_A.flatMap(a => FANTASY_NAME_PARTS_B.map(b => a + b)).slice(0, GENERATED_CHARACTER_CATALOG.length);
+    GENERATED_CHARACTER_CATALOG.forEach((profile, index) => {
+      profile[0] = FANTASY_CHARACTER_NAMES[index] + ' • ' + profile[0];
+    });
+    ['enc_fox_artist','enc_owl_perfectionist','enc_deer_pleaser','enc_hedgehog_mask'].forEach((id, index) => {
+      const names = ['ไอลิน','คีรัน','เซเรน','ดาเรียน'];
+      if (RANDOM_ENCOUNTERS[id]) RANDOM_ENCOUNTERS[id].title = names[index] + ' • ' + RANDOM_ENCOUNTERS[id].title;
+    });
     const GENERATED_CHARACTER_IDS = GENERATED_CHARACTER_CATALOG.map((_,i)=>'enc_generated_'+String(i+1).padStart(2,'0'));
     function createGeneratedCharacter(profile,index){
       const [name,species,dilemma,location,lesson]=profile;
