@@ -7841,7 +7841,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       const foundThisRun = Number(data.runDiscovery[runId] || 0);
       const candidates = LOST_MEMORY_MISSIONS.filter(m => data.missions[m.id].status === 'undiscovered' && data.witnessEvidence.length >= m.threshold);
       if (foundThisRun < 2 && candidates.length && Math.random() < 0.52) {
-        const picked = pickAstrologyWeightedCandidate(candidates);
+        const picked = candidates[Math.floor(Math.random() * candidates.length)];
         const q = data.missions[picked.id];
         q.status = 'waiting_for_clue';
         q.discoveredAtRun = runId;
@@ -8103,7 +8103,7 @@ function queueNextRandomEncounter(nextScene) {
     state.pendingNextScene = null;
     return;
   }
-  const picked = candidates[Math.floor(Math.random() * candidates.length)];
+  const picked = pickAstrologyWeightedCandidate(candidates);
   if (picked.kind === 'encounter') {
     state.seenEncounters.push(picked.id);
     recordSeenEventInHistory('encounter', picked.id);
