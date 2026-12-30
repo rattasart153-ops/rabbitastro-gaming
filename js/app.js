@@ -8467,13 +8467,14 @@ function advanceToMainScene(nextId) {
       }, 3000);
     }
 
-    function formatMarkdownText(text) {
+    function formatMarkdownText(value) {
+      const text = String(value == null ? '' : value);
       const escaped = text
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;');
       if (text.startsWith('> ')) {
-        const inner = escaped.slice(5)
+        const inner = escaped.slice(2)
           .replace(/\*\*(.+?)\*\*/g, '<strong class="text-amber-200 font-semibold">$1</strong>')
           .replace(/\*(.+?)\*/g, '<em class="text-indigo-200">$1</em>');
         return `<blockquote class="border-l-2 border-amber-300/60 pl-3.5 py-1.5 my-1 bg-amber-400/5 rounded-r-xl italic text-amber-100/95">${inner}</blockquote>`;
@@ -9025,7 +9026,7 @@ function advanceToMainScene(nextId) {
     }
 
 function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId]) && !state.chapter6Completed)return{unlocked:true,missing:[]};const req=ch&&ch.requires?ch.requires:{},missing=[];Object.entries(req.stats||{}).forEach(([key,min])=>{const current=Number(state[key]||0),labels={wisdom:'ปัญญาโหร',empathy:'เมตตา',courage:'ความกล้า'};if(current<min)missing.push((labels[key]||key)+' อย่างน้อย '+min);});const unlocked=astroData().unlockedSkills||[];(req.skills||[]).forEach(id=>{if(!unlocked.includes(id)){const skill=ASTRO_SKILLS.find(x=>x.id===id);missing.push('ต้องปลดล็อก Skill Tree: '+(skill?skill.name:id));}});return{unlocked:missing.length===0,missing};}
-    function renderAll() {
+    function renderAllUnsafe() {
       refreshDailyProgress();
       renderTimeTheme();
       ensureSideQuests();
@@ -9172,8 +9173,20 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         document.getElementById('btn-copy-profile').addEventListener('click', copyReflectionSummary);
         document.getElementById('btn-play-again').addEventListener('click', resetGame);
       } else {
-        const scene = state.sceneId === 'merchant_stall' ? buildMerchantScene() : (SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId]);
-        document.getElementById('header-chapter').textContent = state.journeyChapterNumber >= 7 && state.currentChapterTitle ? state.currentChapterTitle : scene.chapter;
+        const resolvedScene = state.sceneId === 'merchant_stall' ? buildMerchantScene() : (SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId]);
+        // Recover safely when an older/corrupted Local Storage save points to a scene ID
+        // that no longer exists. Previously this left the story panel blank after a JS error.
+        const scene = resolvedScene || SCENES.prologue_1;
+        if (!resolvedScene) {
+          state.sceneId = 'prologue_1';
+          state.pendingNextScene = null;
+          state.logs = Array.isArray(state.logs) ? state.logs : [];
+          state.logs.push({ type: 'system', text: 'กู้คืนฉากเนื้อเรื่องที่ไม่พบแล้ว • เริ่มต่อจากบทนำโดยเก็บข้อมูลการเดินทางเดิมไว้' });
+          saveState();
+        }
+        if (!Array.isArray(scene.paragraphs)) scene.paragraphs = ['มูน่ากลับมาที่หอดูดาวเพื่อเริ่มต้นการเดินทางอีกครั้ง'];
+        if (!Array.isArray(scene.choices)) scene.choices = [];
+        document.getElementById('header-chapter').textContent = state.journeyChapterNumber >= 7 && state.currentChapterTitle ? state.currentChapterTitle : (scene.chapter || 'การเดินทางของมูน่า');
         document.getElementById('scene-badge').textContent = scene.badge;
         document.getElementById('scene-title').textContent = scene.title;
         document.getElementById('location-label').textContent = scene.location;
@@ -9246,6 +9259,71 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
 
       renderAstro();
       if (window.lucide) lucide.createIcons();
+    }
+
+    // Keep a rendering boundary around the full dashboard. A failure in an optional
+    // panel must never leave the main narrative area completely blank.
+    function renderAll() {
+      try {
+        renderAllUnsafe();
+      } catch (error) {
+        console.error('[Rabbitastro] renderAll failed:', error);
+        const logEl = document.getElementById('story-log');
+        const choicesEl = document.getElementById('choices-container');
+        const sceneTitleEl = document.getElementById('scene-title');
+        const sceneBadgeEl = document.getElementById('scene-badge');
+        const headerEl = document.getElementById('header-chapter');
+        const locationEl = document.getElementById('location-label');
+        const moodEl = document.getElementById('moona-mood');
+
+        if (!Array.isArray(state.logs)) state.logs = [];
+        const sceneId = state && state.sceneId;
+        let scene = sceneId === 'merchant_stall'
+          ? (typeof buildMerchantScene === 'function' ? buildMerchantScene() : null)
+          : (SCENES[sceneId] || RANDOM_ENCOUNTERS[sceneId] || RANDOM_WORLD_EVENTS[sceneId]);
+        if (!scene || typeof scene !== 'object') {
+          scene = SCENES.prologue_1 || {
+            chapter: 'การเดินทางของมูน่า',
+            badge: 'บทนำ',
+            title: 'รุ่งอรุณที่หอดูดาวบนเนินจันทร์เสี้ยว',
+            location: 'หอดูดาวบนเนินจันทร์เสี้ยว',
+            mood: 'มูน่ากำลังรอการเดินทางครั้งใหม่',
+            paragraphs: ['มูน่ากลับมาที่หอดูดาวเพื่อเริ่มต้นการเดินทางอีกครั้ง'],
+            choices: []
+          };
+          state.sceneId = 'prologue_1';
+          state.pendingNextScene = null;
+          saveState();
+        }
+        const paragraphs = Array.isArray(scene.paragraphs) && scene.paragraphs.length
+          ? scene.paragraphs
+          : ['เรื่องราวกำลังรอให้มูน่าก้าวต่อไป'];
+        if (headerEl) headerEl.textContent = scene.chapter || 'การเดินทางของมูน่า';
+        if (sceneBadgeEl) sceneBadgeEl.textContent = scene.badge || 'ระหว่างการเดินทาง';
+        if (sceneTitleEl) sceneTitleEl.textContent = scene.title || 'เรื่องราวของมูน่า';
+        if (locationEl) locationEl.textContent = scene.location || 'ระหว่างการเดินทาง';
+        if (moodEl) moodEl.textContent = scene.mood || '';
+        if (logEl) {
+          const history = state.logs.slice(-4).map(entry =>
+            '<p class="text-xs text-indigo-200/75">' + formatMarkdownText(entry && entry.text || '') + '</p>'
+          ).join('');
+          const story = paragraphs.map(p =>
+            '<p class="text-indigo-50">' + formatMarkdownText(p) + '</p>'
+          ).join('');
+          logEl.innerHTML = history + '<div class="space-y-3 pt-2">' + story + '</div>' +
+            '<p class="mt-3 text-xs text-amber-200/80">ระบบแสดงผลบางส่วนสะดุด แต่เนื้อเรื่องหลักยังเปิดให้อ่านได้</p>';
+        }
+        if (choicesEl) {
+          const choices = Array.isArray(scene.choices) ? scene.choices : [];
+          choicesEl.innerHTML = choices.map((choice, index) =>
+            '<button type="button" data-choice-idx="' + index + '" class="choice-btn w-full text-left px-4 py-3 rounded-xl border border-indigo-400/30 bg-slate-900/80 text-white">' +
+            formatMarkdownText(choice && choice.label || 'ดำเนินเรื่องต่อ') + '</button>'
+          ).join('') || '<p class="text-xs text-indigo-200/70">ไม่มีตัวเลือกในฉากนี้</p>';
+          choicesEl.querySelectorAll('button[data-choice-idx]').forEach(button => {
+            button.addEventListener('click', () => chooseOption(Number(button.dataset.choiceIdx)));
+          });
+        }
+      }
     }
 
     // 6. Core Gameplay Logic
