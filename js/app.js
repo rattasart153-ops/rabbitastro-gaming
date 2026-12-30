@@ -771,6 +771,29 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
     };
 
 
+    // ชื่อตัวละครหลักในเนื้อเรื่อง: เพิ่มชื่อเฉพาะโดยคงบทบาทและข้อความเดิมไว้
+    const STORY_CHARACTER_NAMES = {
+      prologue_1: [{ name: 'ออร์เรน', match: 'ปู่โหรา' }],
+      ch1_forest_entry: [{ name: 'พิป', match: 'กระรอกน้อย' }],
+      ch1_firefly_shrine: [{ name: 'ลูเมีย', match: 'หิ่งห้อยตัวใหญ่' }],
+      ch1_moonlit_stream: [{ name: 'น็อกซ์', match: 'เสียงเล็กๆ' }],
+      ch2_bazaar_entry: [{ name: 'บรัม', match: 'คุณหมี' }],
+      ch2_bazaar_truth: [{ name: 'บรัม', match: 'คุณหมี' }],
+      ch2_rooftop_market: [{ name: 'วาเรน', match: 'พ่อค้าจิ้งจอก' }],
+      ch4_ancient_library: [{ name: 'เอเธอร์', match: 'ผู้พิทักษ์' }],
+      ch4_guardian_gate: [{ name: 'เอเธอร์', match: 'ผู้พิทักษ์' }],
+      elder_truth_finale: [{ name: 'ออร์เรน', match: 'ปู่โหรา' }]
+    };
+    Object.entries(STORY_CHARACTER_NAMES).forEach(([sceneId, characters]) => {
+      const scene = SCENES[sceneId];
+      if (!scene || !Array.isArray(scene.paragraphs)) return;
+      characters.forEach(({ name, match }) => {
+        const index = scene.paragraphs.findIndex(paragraph => paragraph.includes(match) && !paragraph.includes(name + ' • ' + match));
+        if (index >= 0) scene.paragraphs[index] = scene.paragraphs[index].replace(match, name + ' • ' + match);
+      });
+    });
+
+
     Object.assign(SCENES, {
       ch6_threshold: {
         chapter: 'บทที่ 6 • ประตูแห่งการเติบโต',
