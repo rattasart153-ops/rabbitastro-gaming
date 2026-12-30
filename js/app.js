@@ -8002,9 +8002,10 @@ function grantStreakMilestoneReward() {
   state.logs.push({ type: 'system', text: '🎁 ' + reward.message });
   showToast(reward.message);
 }
+const IS_PREVIEW_DEPLOYMENT = window.location.hostname.endsWith('.vercel.app') && window.location.hostname !== 'rabbitastro-gaming.vercel.app';
 function markChapterCompleted() {
   const today = localDateKey();
-  state.chaptersPlayedToday = (state.chaptersPlayedToday || 0) + 1;
+  if (!IS_PREVIEW_DEPLOYMENT) state.chaptersPlayedToday = (state.chaptersPlayedToday || 0) + 1;
   if (state.lastCompletedDate !== today) {
     const yesterday = dateKeyOffset(today, -1);
     if (state.lastCompletedDate === yesterday) {
@@ -8021,7 +8022,7 @@ function markChapterCompleted() {
     grantStreakMilestoneReward();
   }
   saveState();
-  return state.chaptersPlayedToday >= 2;
+  return !IS_PREVIEW_DEPLOYMENT && state.chaptersPlayedToday >= 2;
 }
 function makeUniqueJourneyChapterTitle() {
   const parts = Array.isArray(state.chapterTitleParts) ? state.chapterTitleParts : [];
@@ -8070,6 +8071,14 @@ function queueNextRandomEncounter(nextScene) {
   state.sceneId = picked.id;
 }
 function refreshDailyProgress() {
+  if (IS_PREVIEW_DEPLOYMENT && state.sceneId === 'daily_rest') {
+    const resume = state.dailyLockedNextScene || 'ch1_forest_entry';
+    state.dailyLockedNextScene = null;
+    state.chaptersPlayedToday = 0;
+    if (resume === 'journey_loop_start') queueNextRandomEncounter('journey_loop_start');
+    else state.sceneId = resume;
+    saveState();
+  }
   const today = localDateKey();
   if (state.dailyQuotaDate !== today) {
     state.dailyQuotaDate = today;
@@ -8936,7 +8945,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
     function chooseOption(idx) {
       refreshDailyProgress();
       if (state.ended) return;
-      if (state.sceneId === 'daily_rest') { showToast('วันนี้ครบ 2 บทแล้ว กลับมาเล่นต่อได้ในวันพรุ่งนี้'); return; }
+      if (state.sceneId === 'daily_rest' && !IS_PREVIEW_DEPLOYMENT) { showToast('วันนี้ครบ 2 บทแล้ว กลับมาเล่นต่อได้ในวันพรุ่งนี้'); return; }
       const isRandomEnc = Boolean(RANDOM_ENCOUNTERS[state.sceneId]);
       const isWorldEvent = Boolean(RANDOM_WORLD_EVENTS[state.sceneId]);
       const scene = SCENES[state.sceneId] || RANDOM_ENCOUNTERS[state.sceneId] || RANDOM_WORLD_EVENTS[state.sceneId];
@@ -9156,7 +9165,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
     function resetGame() {
       AudioEngine.click();
       deviceProfile = incrementDevicePlayCount();
-      const dailyCarry = { dailyQuotaDate: state.dailyQuotaDate, chaptersPlayedToday: state.chaptersPlayedToday, dailyCurrentChapter: 0, dailyLockedNextScene: (state.chaptersPlayedToday || 0) >= 2 ? 'ch1_forest_entry' : null, lastPlayedDate: state.lastPlayedDate, lastCompletedDate: state.lastCompletedDate, loginStreak: state.loginStreak, streakCycleId: state.streakCycleId, streakRewardClaims: state.streakRewardClaims };
+      const dailyCarry = { dailyQuotaDate: state.dailyQuotaDate, chaptersPlayedToday: IS_PREVIEW_DEPLOYMENT ? 0 : state.chaptersPlayedToday, dailyCurrentChapter: 0, dailyLockedNextScene: !IS_PREVIEW_DEPLOYMENT && (state.chaptersPlayedToday || 0) >= 2 ? 'ch1_forest_entry' : null, lastPlayedDate: state.lastPlayedDate, lastCompletedDate: state.lastCompletedDate, loginStreak: state.loginStreak, streakCycleId: state.streakCycleId, streakRewardClaims: state.streakRewardClaims };
       state = createInitialState();
       Object.assign(state, dailyCarry);
       if ((state.chaptersPlayedToday || 0) >= 2) state.sceneId = 'daily_rest';
