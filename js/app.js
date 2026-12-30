@@ -7841,7 +7841,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       const foundThisRun = Number(data.runDiscovery[runId] || 0);
       const candidates = LOST_MEMORY_MISSIONS.filter(m => data.missions[m.id].status === 'undiscovered' && data.witnessEvidence.length >= m.threshold);
       if (foundThisRun < 2 && candidates.length && Math.random() < 0.52) {
-        const picked = candidates[Math.floor(Math.random() * candidates.length)];
+        const picked = pickAstrologyWeightedCandidate(candidates);
         const q = data.missions[picked.id];
         q.status = 'waiting_for_clue';
         q.discoveredAtRun = runId;
@@ -8539,6 +8539,7 @@ function advanceToMainScene(nextId) {
       const quiet = currents[2];
       const archetypeTitle = rabbit.name + ' — ' + rabbit.trait;
       const archetypeDesc = 'ตามหลักโหรกระต่าย เลข ' + rabbit.num + ' เป็นภาพของกระแสที่เด่นจากการตัดสินใจและสถานะในรอบนี้: ' + rabbit.behavior + ' นี่เป็นแนวโน้มเฉพาะช่วง ไม่ใช่บุคลิกถาวรหรือคำตัดสินว่าคุณเป็นคนแบบใด';
+      const astrologyLens = getAstrologyPredictionLens();
       const shiningStar = 'กระแสที่เกื้อหนุนคือ' + support.name + ' ซึ่งอาจช่วยให้คุณมองสถานการณ์ได้มากกว่ามุมเดียว';
       const blindSpot = 'กระแสที่ยังมีพื้นที่น้อยกว่าคือ' + quiet.name + ' ไม่ได้แปลว่าขาดสิ่งนี้ แต่อาจเป็นมุมที่ยังไม่ได้รับการรับฟังในเงื่อนไขปัจจุบัน';
       const decisionStyle = 'กระแสที่เด่นจากคะแนนปัญญา เมตตา และความกล้าคือ' + lead.name + ' ส่วนเลขโหรกระต่ายสะท้อนจังหวะการตอบสนองในภาพรวม ไม่ได้ใช้แทนความซับซ้อนทั้งหมดของคุณ';
@@ -8547,7 +8548,7 @@ function advanceToMainScene(nextId) {
         : 'การเดินทางโดยไม่ใช้ไอเทมพักฟื้นชวนให้สังเกตว่าคุณรับรู้ขีดจำกัดของตัวเองเมื่อใด และให้สิทธิ์ตัวเองพักอย่างไร';
       return {
         archetypeTitle,
-        archetypeDesc,
+        archetypeDesc: archetypeDesc + (astrologyLens ? ' ' + astrologyLens : ''),
         shiningStar,
         blindSpot,
         decisionStyle: decisionStyle + ' ' + careStyle,
@@ -8583,6 +8584,7 @@ function advanceToMainScene(nextId) {
         + 'ชั้นลึก — ความต้องการหรือความกลัวที่อาจอยู่เบื้องหลัง: ' + depthText + ' สิ่งเหล่านี้เป็นสมมติฐานให้สำรวจ ไม่ใช่ข้อสรุปแทนคุณ '
         + 'ความขัดแย้งภายใน: บางครั้งความต้องการความมั่นคง ความผูกพัน และความรับผิดชอบอาจเดินสวนกับความต้องการอิสระหรือการเปลี่ยนแปลง การมีสองด้านพร้อมกันไม่ได้แปลว่าคุณไม่เด็ดขาด '
         + rabbitReading + ' '
+        + (getAstrologyPredictionLens() ? getAstrologyPredictionLens() + ' ' : '')
         + 'ทิศทางและการเปลี่ยนผ่าน: คุณอาจเลือกเดินต่อ ชะลอ ตั้งขอบเขต ขอความช่วยเหลือ หรือเปลี่ยนวิธี โดยยังรักษาสิ่งที่มีความหมายไว้ได้';
       return {
         step: stepNum,
@@ -9498,6 +9500,87 @@ const ZODIAC=[['มังกร',12,22,1,19,'ดิน'],['กุมภ์',1,20
       return a;
     }
         function zodiacFor(v){if(!v)return null;const d=new Date(v+'T12:00:00');if(isNaN(d))return null;const m=d.getMonth()+1,day=d.getDate();return ZODIAC.find(z=>{const after=m>z[1]||(m===z[1]&&day>=z[2]),before=m<z[3]||(m===z[3]&&day<=z[4]);return z[1]>z[3]?after||before:after&&before;})||null;}
+    function getAstrologyInfluence() {
+      const a = astroData();
+      const zodiac = zodiacFor(a.birthDate);
+      const birthDigit = a.birthDate ? rabbitBirthDigit(a.birthDate) : 0;
+      const levels = a.skillLevels || {};
+      const skillFocus = {
+        insight: (levels.seer || 0) + (levels.seer_insight || 0) + (levels.seer_oracle || 0) + (levels.stargazer || 0) + (levels.constellation_reader || 0) + (levels.celestial_timing || 0),
+        change: (levels.elementalist || 0) + (levels.elemental_flow || 0) + (levels.elemental_synthesis || 0),
+        shadow: (levels.shadowWalker || 0) + (levels.shadow_integration || 0) + (levels.eclipse_guardian || 0)
+      };
+      const digitThemes = {
+        1:'การเริ่มต้นและการเลือกด้วยตัวเอง',
+        2:'ความสัมพันธ์และการประคองความแตกต่าง',
+        3:'การสื่อสารและการแสดงสิ่งที่อยู่ภายใน',
+        4:'ความมั่นคง โครงสร้าง และสิ่งที่ต้องรับผิดชอบ',
+        5:'อิสรภาพ การเปลี่ยนแปลง และการทดลอง',
+        6:'ความผูกพัน การดูแล และการให้คุณค่า',
+        7:'การค้นหาความหมายและการมองให้ลึกกว่าสิ่งที่เห็น',
+        8:'อำนาจ การแลกเปลี่ยน และผลลัพธ์ของการตัดสินใจ',
+        9:'การปล่อยวาง การเปลี่ยนผ่าน และการมองภาพรวม'
+      };
+      return { zodiac, birthDigit, digitTheme: digitThemes[birthDigit] || '', skillFocus };
+    }
+    function getAstrologyPredictionLens() {
+      const a = getAstrologyInfluence();
+      const parts = [];
+      if (a.zodiac) parts.push('ราศี' + a.zodiac[0] + ' ธาตุ' + a.zodiac[5] + ' ชวนสำรวจวิธีที่คุณตอบสนองต่อสถานการณ์ผ่านคุณสมบัติของธาตุนี้ โดยไม่ใช่ข้อสรุปตายตัว');
+      if (a.birthDigit) parts.push('เลขวันเกิด ' + a.birthDigit + ' ใช้เป็นเลนส์เชิงสัญลักษณ์เรื่อง' + a.digitTheme);
+      const focus = a.skillFocus;
+      const maxFocus = Math.max(focus.insight, focus.change, focus.shadow);
+      if (maxFocus > 0) {
+        const leading = [
+          {key:'insight',label:'การอ่านแบบแผนและสัญญาณที่ซ่อนอยู่'},
+          {key:'change',label:'การเคลื่อนไหวและการประสานความเปลี่ยนแปลง'},
+          {key:'shadow',label:'การเผชิญความกลัวและยอมรับด้านที่ขัดแย้ง'}
+        ].filter(x => focus[x.key] === maxFocus).map(x => x.label);
+        parts.push('ทักษะโหราศาสตร์ที่คุณฝึกเด่นในขณะนี้คือ' + leading.join(' และ ') + ' จึงเป็นมุมที่เกมจะชวนให้คุณใช้สำรวจเหตุการณ์');
+      }
+      return parts.length ? 'เลนส์โหราศาสตร์ส่วนบุคคล: ' + parts.join(' • ') + ' ทั้งหมดเป็นแนวทางตั้งคำถาม ไม่ใช่คำทำนายชี้ชะตา' : '';
+    }
+    function astrologySceneWeight(scene) {
+      const a = getAstrologyInfluence();
+      const source = [scene.title, scene.location, scene.mood, scene.hint, ...(scene.paragraphs || []), ...(scene.choices || []).map(c => c.label)].join(' ').toLowerCase();
+      let score = 0;
+      const groups = {
+        fire: /ไฟ|เปลว|ร้อน|กล้า|เสี่ยง|ลงมือ|ต่อสู้|เปลี่ยนทาง|พายุ|แสงแรก|เริ่มต้น|ท้าทาย/,
+        water: /น้ำ|ธาร|ฝน|ทะเล|ทะเลสาบ|ความรู้สึก|หัวใจ|ความทรงจำ|สัมพันธ์|ผูกพัน|เยียวยา|ร้องไห้/,
+        air: /ลม|เสียง|กระซิบ|ดาว|ท้องฟ้า|กลุ่มดาว|ความคิด|ความจริง|ข่าวสาร|ปัญญา|สัญญาณ|ระฆัง/,
+        earth: /ดิน|ป่า|หิน|ภูเขา|ราก|บ้าน|เสบียง|อาหาร|คลัง|ความมั่นคง|ภาระ|ครอบครัว|สวน/
+      };
+      const element = a.zodiac && a.zodiac[5];
+      const elementKey = {ไฟ:'fire',น้ำ:'water',ลม:'air',ดิน:'earth'}[element];
+      if (elementKey && groups[elementKey].test(source)) score += 1.25;
+      if (a.birthDigit) {
+        const digitGroup = a.birthDigit % 3;
+        const digitRegex = digitGroup === 1 ? /เริ่ม|เลือก|ทางแยก|อิสระ|เปลี่ยน|ทดลอง/ : digitGroup === 2 ? /สัมพันธ์|ดูแล|ช่วย|ความรู้สึก|ครอบครัว|ความทรงจำ/ : /ความลับ|เงา|ความจริง|ความหมาย|ปล่อยวาง|ภาพรวม/;
+        if (digitRegex.test(source)) score += 0.65;
+      }
+      const focus = a.skillFocus;
+      if (focus.insight && /ดาว|กลุ่มดาว|สัญญาณ|ความลับ|บันทึก|ความจริง|ความหมาย|กระซิบ/.test(source)) score += Math.min(1.2, focus.insight * 0.2);
+      if (focus.change && /ธาตุ|แสง|พายุ|ลม|น้ำ|ไฟ|เปลี่ยน|ทางแยก|ประตู|ปรากฏการณ์/.test(source)) score += Math.min(1.2, focus.change * 0.2);
+      if (focus.shadow && /เงา|ความกลัว|ความลับ|ความทรงจำ|ด้านที่ซ่อน|ความขัดแย้ง/.test(source)) score += Math.min(1.2, focus.shadow * 0.2);
+      return score;
+    }
+    function pickAstrologyWeightedCandidate(candidates) {
+      if (!candidates.length) return null;
+      const hasAstroData = Boolean(astroData().birthDate) || Object.values(astroData().skillLevels || {}).some(level => level > 0);
+      if (!hasAstroData) return candidates[Math.floor(Math.random() * candidates.length)];
+      const weighted = candidates.map(candidate => {
+        const scene = candidate.kind === 'encounter' ? RANDOM_ENCOUNTERS[candidate.id] : RANDOM_WORLD_EVENTS[candidate.id];
+        return { candidate, weight: 1 + astrologySceneWeight(scene || {}) };
+      });
+      const total = weighted.reduce((sum, item) => sum + item.weight, 0);
+      let roll = Math.random() * total;
+      for (const item of weighted) {
+        roll -= item.weight;
+        if (roll <= 0) return item.candidate;
+      }
+      return weighted[weighted.length - 1].candidate;
+    }
+
     function rabbitBirthDigit(v){let n=v.replace(/\D/g,'').split('').reduce((a,b)=>a+Number(b),0);while(n>9)n=String(n).split('').reduce((a,b)=>a+Number(b),0);return n||9;}
     function astroPoints() {
       const earned = Math.floor((state.stepsTraveled || 0) / 4) + Math.floor(((state.selfAwareness || 1) - 1) / 2) + (astroData().bonusPoints || 0);
