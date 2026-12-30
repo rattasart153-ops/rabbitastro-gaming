@@ -8569,13 +8569,32 @@ function advanceToMainScene(nextId) {
       const eff = ch.effects || {};
       const label = String(ch.label || 'ทางเลือกที่คุณตัดสินใจ');
       const currents = [];
+      const depths = [];
 
-      if ((eff.wisdom || 0) > 0) currents.push('การทำความเข้าใจและค้นหาแบบแผน');
-      if ((eff.empathy || 0) > 0) currents.push('การรับรู้ความรู้สึกและความสัมพันธ์');
-      if ((eff.courage || 0) > 0) currents.push('การเคลื่อนไหวผ่านความไม่แน่นอน');
-      if ((eff.awareness || 0) > 0) currents.push('การหยุดสังเกตสิ่งที่เกิดขึ้นภายใน');
-      if ((eff.spirit || 0) > 0) currents.push('การประคองพลังใจและขอบเขตของตัวเอง');
-      if ((eff.starlight || 0) > 0) currents.push('การเปิดรับความเป็นไปได้จากสิ่งรอบตัว');
+      if ((eff.wisdom || 0) > 0) {
+        currents.push('การทำความเข้าใจและค้นหาแบบแผน');
+        depths.push('ความต้องการเห็นเหตุผลหรือความชัดเจน');
+      }
+      if ((eff.empathy || 0) > 0) {
+        currents.push('การรับรู้ความรู้สึกและความสัมพันธ์');
+        depths.push('ความต้องการเชื่อมโยง ดูแล หรือไม่ทำให้ใครต้องเจ็บปวด');
+      }
+      if ((eff.courage || 0) > 0) {
+        currents.push('การเคลื่อนไหวผ่านความไม่แน่นอน');
+        depths.push('ความต้องการเปลี่ยนแปลงหรือไม่ปล่อยให้สถานการณ์หยุดนิ่ง');
+      }
+      if ((eff.awareness || 0) > 0) {
+        currents.push('การหยุดสังเกตสิ่งที่เกิดขึ้นภายใน');
+        depths.push('ความต้องการมองเห็นสิ่งที่กำลังเกิดขึ้นกับตัวเอง');
+      }
+      if ((eff.spirit || 0) > 0) {
+        currents.push('การประคองพลังใจและขอบเขตของตัวเอง');
+        depths.push('ความต้องการความปลอดภัย พื้นที่พัก หรือกำลังใจ');
+      }
+      if ((eff.starlight || 0) > 0) {
+        currents.push('การเปิดรับความเป็นไปได้จากสิ่งรอบตัว');
+        depths.push('ความต้องการมองเห็นทางเลือกที่ยังไม่เคยลอง');
+      }
 
       const follows = /ฟัง|รับฟัง|ยอมรับ|เปิดใจ|สังเกต|ทำความเข้าใจ|อยู่กับ/.test(label);
       const resists = /หยุด|ปฏิเสธ|ปกป้อง|ตั้งขอบเขต|ไม่ยอม|ทบทวน|ชะลอ/.test(label);
@@ -8586,12 +8605,17 @@ function advanceToMainScene(nextId) {
       if (redirects) movements.push('การเปลี่ยนทิศและทดลองทางเลือกใหม่');
       if (!movements.length) movements.push('การตอบสนองต่อสิ่งที่กำลังเกิดขึ้นในแบบที่คุณเลือก ณ เวลานั้น');
 
-      const currentText = currents.length
-        ? currents.join(' ขณะเดียวกัน ')
-        : 'การตอบสนองต่อสถานการณ์ตรงหน้า';
+      const currentText = currents.length ? currents.join(' ขณะเดียวกัน ') : 'การตอบสนองต่อสถานการณ์ตรงหน้า';
+      const depthText = depths.length ? depths.join(' หรือ ') : 'แรงขับบางอย่างที่ยังไม่ชัดเจน';
       const movementText = movements.join(' และ ');
+      const transformation = 'เมื่อคุณสังเกตกระแสนี้ได้ คุณอาจมองเห็นทางเลือกเพิ่มขึ้นว่าจะเดินต่อ ชะลอ รักษาสิ่งสำคัญ หรือเปลี่ยนทิศ โดยไม่จำเป็นต้องตัดสินตัวเองจากการเลือกครั้งเดียว';
       const title = 'กระแสที่กำลังเคลื่อนไหว';
-      const text = 'สิ่งที่มองเห็นบนผิวน้ำคือการเลือก: “' + label + '” แต่การเลือกครั้งนี้ไม่ได้สรุปว่าคุณเป็นคนแบบไหนตลอดไป ใต้การกระทำนั้นอาจมีกระแสของ' + currentText + ' ส่วนทิศทางที่เกิดขึ้นมีทั้ง' + movementText + ' สิ่งเหล่านี้ไม่ใช่ด้านดีหรือด้านเสียโดยตัวมันเอง ความหมายขึ้นอยู่กับบริบท สิ่งที่คุณกำลังพยายามรักษา และสิ่งที่คุณอาจกำลังต้องการเปลี่ยนแปลง';
+      const text = 'ผิวน้ำ (Conscious): ในฉากนี้คุณเลือก “' + label + '” นี่คือสิ่งที่ปรากฏให้เห็นในขณะนั้น ไม่ใช่คำจำกัดความของตัวคุณทั้งหมด '
+        + 'กระแสใต้น้ำ (Subconscious): การเลือกนี้อาจเชื่อมกับ' + currentText + ' '
+        + 'ชั้นลึก (Unconscious): ใต้กระแสที่รับรู้ได้ อาจมี' + depthText + 'ซึ่งยังไม่จำเป็นต้องสรุปว่าเป็นความจริงทั้งหมด '
+        + 'การตระหนักรู้ (Awareness): คุณเองก็เป็นส่วนหนึ่งของสายน้ำนี้ ทั้งผู้คิด ผู้รู้สึก ผู้เลือก และผู้สังเกต '
+        + 'ทิศทาง (Direction): ครั้งนี้มีทั้ง' + movementText + ' '
+        + 'การเปลี่ยนผ่าน (Transformation): ' + transformation;
 
       return {
         step: stepNum,
@@ -8784,16 +8808,16 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
             <div class="p-3.5 rounded-xl bg-slate-950/55 border border-cyan-300/30 space-y-2">
               <div class="text-xs font-bold text-cyan-300 flex items-center gap-1.5">
                 <i data-lucide="eye" class="w-3.5 h-3.5"></i>
-                เส้นทางที่สะท้อนตัวตนของคุณ: ${profile.archetypeTitle}
+                กระแสที่กำลังเด่นในรอบนี้: ${profile.archetypeTitle}
               </div>
               <p class="text-xs text-indigo-100 leading-relaxed">${profile.archetypeDesc}</p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
                 <div class="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-400/25">
-                  <div class="font-semibold text-emerald-200">⭐ สกิลตัวตึงของคุณ</div>
+                  <div class="font-semibold text-emerald-200">⭐ กระแสที่เกื้อหนุน</div>
                   <p class="text-indigo-100/90 mt-0.5 leading-relaxed">${profile.shiningStar}</p>
                 </div>
                 <div class="p-2.5 rounded-lg bg-rose-500/10 border border-rose-400/25">
-                  <div class="font-semibold text-rose-200">🌙 จุดที่ควรฮีลเพิ่ม</div>
+                  <div class="font-semibold text-rose-200">🌙 กระแสที่ควรรับฟัง</div>
                   <p class="text-indigo-100/90 mt-0.5 leading-relaxed">${profile.blindSpot}</p>
                 </div>
               </div>
@@ -9007,7 +9031,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       state.episodeAnalyses.push(epAnalysis);
 
       if (ch.playerInsight) {
-        state.reflections.push(ch.playerInsight);
+        state.reflections.push({ title: epAnalysis.title, text: epAnalysis.text });
         showToast(`บันทึกสมุดสะท้อนตัวตน: ${ch.playerInsight.title}`);
       }
 
@@ -9220,8 +9244,8 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
             <div class="p-1.5 rounded-lg bg-slate-950/60 border border-amber-400/25 text-amber-200">ความกล้า ${cPct}%</div>
           </div>
           <div class="text-[11px] text-indigo-200/90 space-y-1">
-            <div><strong class="text-emerald-300">จุดแข็ง:</strong> ${profile.shiningStar}</div>
-            <div><strong class="text-rose-300">จุดที่ควรฮีล:</strong> ${profile.blindSpot}</div>
+            <div><strong class="text-emerald-300">กระแสที่เกื้อหนุน:</strong> ${profile.shiningStar}</div>
+            <div><strong class="text-rose-300">กระแสที่ควรรับฟัง:</strong> ${profile.blindSpot}</div>
             <div><strong class="text-amber-300">สไตล์การเล่น:</strong> ${profile.decisionStyle}</div>
           </div>
         </div>
