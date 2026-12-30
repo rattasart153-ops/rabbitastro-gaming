@@ -8596,6 +8596,13 @@ function advanceToMainScene(nextId) {
         depths.push('ความต้องการมองเห็นทางเลือกที่ยังไม่เคยลอง');
       }
 
+      if ((eff.wisdom || 0) < 0) currents.push('การเว้นระยะจากการวิเคราะห์หรือการหาคำตอบ');
+      if ((eff.empathy || 0) < 0) currents.push('การลดน้ำหนักให้ความสัมพันธ์หรือการรักษาระยะห่าง');
+      if ((eff.courage || 0) < 0) currents.push('การชะลอการเผชิญหน้าหรือปกป้องตัวเองจากความเสี่ยง');
+      if ((eff.awareness || 0) < 0) currents.push('การเบี่ยงความสนใจออกจากสิ่งที่กำลังเกิดขึ้นภายใน');
+      if ((eff.spirit || 0) < 0) currents.push('การใช้พลังใจไปกับแรงกดดันหรือภาระบางอย่าง');
+      if ((eff.starlight || 0) < 0) currents.push('การหดตัวของแรงบันดาลใจหรือความเป็นไปได้ที่มองเห็น');
+
       const follows = /ฟัง|รับฟัง|ยอมรับ|เปิดใจ|สังเกต|ทำความเข้าใจ|อยู่กับ/.test(label);
       const resists = /หยุด|ปฏิเสธ|ปกป้อง|ตั้งขอบเขต|ไม่ยอม|ทบทวน|ชะลอ/.test(label);
       const redirects = /เปลี่ยน|ลอง|ปรับ|สร้าง|ก้าว|ลงมือ|เลือก|เริ่ม/.test(label);
@@ -9032,7 +9039,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
 
       if (ch.playerInsight) {
         state.reflections.push({ title: epAnalysis.title, text: epAnalysis.text });
-        showToast(`บันทึกสมุดสะท้อนตัวตน: ${ch.playerInsight.title}`);
+        showToast('บันทึกสมุดสะท้อนตัวตน: ' + epAnalysis.title);
       }
 
       if (state.spirit <= 0) {
