@@ -7751,8 +7751,9 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       const ids = getHiddenWitnessIds(sceneId, scene);
       if (!ids.length) return;
       const runId = getCurrentMemoryRunId();
+      const encounterStep = Array.isArray(state.episodeAnalyses) ? state.episodeAnalyses.length + 1 : 1;
       const actionKey = stableMemoryHash(String(choice && (choice.label || choice.log) || ''));
-      const key = 'witness:' + runId + ':' + sceneId + ':' + actionKey;
+      const key = 'witness:' + runId + ':' + encounterStep + ':' + sceneId + ':' + actionKey;
       const moon = loadMoonMemory();
       const lost = loadLostMemory();
       if (moon.recordKeys.includes(key) || lost.recordKeys.includes(key)) return;
@@ -7801,8 +7802,9 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       const moon = loadMoonMemory();
       const p = moon.characters[sceneId];
       const runId = getCurrentMemoryRunId();
+      const encounterStep = Array.isArray(state.episodeAnalyses) ? state.episodeAnalyses.length + 1 : 1;
       const actionKey = stableMemoryHash(String(choice && (choice.label || choice.log) || ''));
-      const key = 'direct:' + runId + ':' + sceneId + ':' + actionKey;
+      const key = 'direct:' + runId + ':' + encounterStep + ':' + sceneId + ':' + actionKey;
       if (moon.recordKeys.includes(key)) return;
       const evidence = memoryEvidence(choice, scene);
       const text = String(choice && choice.log || choice && choice.label || 'มูน่าเลือกอยู่ข้างเขา').slice(0, 180);
@@ -7860,7 +7862,8 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         ? String(episodeAnalysis.text)
         : String(choice.log || choice.label || 'มูน่าได้พบประสบการณ์ใหม่');
       const runId = getCurrentMemoryRunId();
-      const eventKey = ['run', runId, sceneId, stableMemoryHash(choice.label || choice.log || '')].join(':');
+      const choiceStep = Array.isArray(state.episodeAnalyses) ? state.episodeAnalyses.length : 1;
+      const eventKey = ['run', runId, choiceStep, sceneId, stableMemoryHash(choice.label || choice.log || '')].join(':');
       window.MoonMemoryCore.record({
         eventKey: eventKey,
         type: memoryType,
