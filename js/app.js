@@ -7879,11 +7879,29 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
         emotionalSignificance: Math.min(5, impactSignals),
         previousInterpretation: '',
         currentInterpretation: interpretation.slice(0, 1800),
+        perspectives: {
+          moona: {
+            perception: String(scene.mood || perceptionSource).slice(0, 900),
+            interpretation: interpretation.slice(0, 1800)
+          },
+          player: {
+            choice: String(choice.label || '').slice(0, 300),
+            reflection: choice.playerInsight ? interpretation.slice(0, 1800) : ''
+          }
+        },
         identityImpact: {
           potentialThemes: possibleThemes,
           note: possibleThemes.length
             ? 'บันทึกเป็นประเด็นที่อาจมีความหมายต่อมุมมองของมูน่า ยังไม่ถือเป็นข้อสรุปเกี่ยวกับตัวตน'
-            : 'ยังไม่มีเหตุผลเพียงพอที่จะสรุปว่าประสบการณ์นี้เปลี่ยนตัวตนของมูน่า'
+            : 'ยังไม่มีเหตุผลเพียงพอที่จะสรุปว่าประสบการณ์นี้เปลี่ยนตัวตนของมูน่า',
+          moona: {
+            potentialThemes: possibleThemes,
+            note: 'เป็นประเด็นที่มูน่าอาจนำไปทบทวน ไม่ใช่การเปลี่ยนบุคลิกโดยอัตโนมัติ'
+          },
+          player: {
+            potentialThemes: [],
+            note: 'ไม่อนุมานบุคลิกหรือแรงจูงใจของผู้เล่นจากการเลือกครั้งเดียว'
+          }
         },
         relationshipImpact: characterRelated ? {
           kind: 'shared_experience',
