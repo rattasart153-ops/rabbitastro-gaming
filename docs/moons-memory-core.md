@@ -22,6 +22,14 @@ Each record contains:
 - `identityImpact.moona` and `identityImpact.player` as tentative themes/notes, never automatic identity mutations
 - `relationshipImpact`, `behaviorPattern`, `status`, `createdAt`, `lastUpdated`
 
+## Complete choice history
+- Every confirmed, unlocked player choice is appended to a separate ledger under `moona_astrologer_rpg_moon_memory_core_v1_choice_history_v1`.
+- The ledger records a unique sequence number, run ID, step, scene, chapter/location, option index, choice label/action, effects, and timestamp.
+- Re-selecting the same option is a new entry. No age-based or count-based pruning is applied to this ledger; starting a new run does not clear it.
+- Existing `episodeAnalyses` in the currently saved game are imported once as legacy choice entries. Earlier runs that were already erased and were never stored elsewhere cannot be reconstructed.
+- The ledger is separate from the categorized memory records, which retain their existing bounded retention policy.
+- Storage uses browser Local Storage. The application warns if the browser refuses a write (for example, when its storage quota is exhausted); an unlimited number of records cannot be guaranteed beyond the browser's physical storage quota.
+
 ## Flow
 1. Gameplay applies its existing choice effects and creates the existing episode analysis.
 2. The core receives the scene, selected choice, and episode analysis as an experience record.
