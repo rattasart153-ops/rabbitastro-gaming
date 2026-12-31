@@ -16,6 +16,44 @@ function createHarness(seed) {
   return { api: window.MoonMemoryCore, data };
 }
 
+
+test('records every selected option, including repeated identical choices, without retention cap', () => {
+  const h = createHarness();
+  for (let i = 0; i < 1205; i++) {
+    const result = h.api.recordChoice({
+      runId: i < 600 ? 1 : 2,
+      step: (i % 600) + 1,
+      sceneId: 'same-scene',
+      sceneTitle: 'เหตุการณ์เดิม',
+      optionIndex: 0,
+      choiceLabel: 'เลือกทางเดิม',
+      action: 'การตัดสินใจเดิม'
+    });
+    assert.equal(result.created, true);
+    assert.equal(result.saved, true);
+  }
+  const history = h.api.getChoiceHistory();
+  assert.equal(history.choices.length, 1205);
+  assert.equal(history.choices[0].sequence, 1);
+  assert.equal(history.choices[1204].sequence, 1205);
+  const reloaded = createHarness(Object.fromEntries(h.data));
+  assert.equal(reloaded.api.getChoiceHistory().choices.length, 1205);
+});
+
+test('migrates saved episode analyses into permanent choice history once', () => {
+  const h = createHarness();
+  const legacy = [
+    { step: 1, sceneTitle: 'ฉากแรก', choiceLabel: 'ช่วยเหลือ' },
+    { step: 2, sceneTitle: 'ฉากสอง', choiceLabel: 'เดินจากไป' }
+  ];
+  assert.equal(h.api.migrateEpisodeAnalyses(legacy, 3).migrated, 2);
+  assert.equal(h.api.migrateEpisodeAnalyses(legacy, 3).skipped, true);
+  const choices = h.api.getChoiceHistory().choices;
+  assert.equal(choices.length, 2);
+  assert.equal(choices[0].choiceLabel, 'ช่วยเหลือ');
+  assert.equal(choices[1].choiceLabel, 'เดินจากไป');
+});
+
 test('creates categorized memories and persists them across reload', () => {
   const h = createHarness();
   const result = h.api.record({ eventKey: 'run:1:scene:a', type: 'significant', runId: 1, sceneId: 'scene-a', eventTitle: 'A', currentInterpretation: 'มูน่าเริ่มเห็นอีกมุม', emotionalSignificance: 4 });
