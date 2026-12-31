@@ -54,6 +54,20 @@ test('migrates saved episode analyses into permanent choice history once', () =>
   assert.equal(choices[1].choiceLabel, 'เดินจากไป');
 });
 
+
+test('backfills prior selected choices from retained Moon Memory Core records once', () => {
+  const h = createHarness();
+  h.api.record({ eventKey: 'old-event', type: 'relationship', runId: 2, sceneId: 'npc-1', eventTitle: 'ตัวละครเก่า', choice: 'รับฟังเขา', action: 'มูน่ารับฟัง', context: { chapter: 'บท 2', location: 'ป่า' } });
+  const oldRecords = h.api.getSnapshot().records;
+  const result = h.api.migrateCoreRecords(oldRecords);
+  assert.equal(result.migrated, 1);
+  assert.equal(h.api.migrateCoreRecords(oldRecords).skipped, true);
+  const history = h.api.getChoiceHistory().choices;
+  assert.equal(history.length, 1);
+  assert.equal(history[0].choiceLabel, 'รับฟังเขา');
+  assert.equal(history[0].source, 'legacy_memory_core');
+});
+
 test('creates categorized memories and persists them across reload', () => {
   const h = createHarness();
   const result = h.api.record({ eventKey: 'run:1:scene:a', type: 'significant', runId: 1, sceneId: 'scene-a', eventTitle: 'A', currentInterpretation: 'มูน่าเริ่มเห็นอีกมุม', emotionalSignificance: 4 });
