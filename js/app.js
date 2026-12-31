@@ -7751,7 +7751,9 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       const ids = getHiddenWitnessIds(sceneId, scene);
       if (!ids.length) return;
       const runId = getCurrentMemoryRunId();
-      const key = 'witness:' + runId + ':' + sceneId;
+      const encounterStep = Array.isArray(state.episodeAnalyses) ? state.episodeAnalyses.length + 1 : 1;
+      const actionKey = stableMemoryHash(String(choice && (choice.label || choice.log) || ''));
+      const key = 'witness:' + runId + ':' + encounterStep + ':' + sceneId + ':' + actionKey;
       const moon = loadMoonMemory();
       const lost = loadLostMemory();
       if (moon.recordKeys.includes(key) || lost.recordKeys.includes(key)) return;
@@ -7800,7 +7802,9 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       const moon = loadMoonMemory();
       const p = moon.characters[sceneId];
       const runId = getCurrentMemoryRunId();
-      const key = 'direct:' + runId + ':' + sceneId;
+      const encounterStep = Array.isArray(state.episodeAnalyses) ? state.episodeAnalyses.length + 1 : 1;
+      const actionKey = stableMemoryHash(String(choice && (choice.label || choice.log) || ''));
+      const key = 'direct:' + runId + ':' + encounterStep + ':' + sceneId + ':' + actionKey;
       if (moon.recordKeys.includes(key)) return;
       const evidence = memoryEvidence(choice, scene);
       const text = String(choice && choice.log || choice && choice.label || 'มูน่าเลือกอยู่ข้างเขา').slice(0, 180);
@@ -7828,6 +7832,89 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       } else if (isRandomEnc) {
         addWitnessMemory(sceneId, scene, choice);
       }
+    }
+
+
+    // Moon's Memory Core: records experience and interpretation without changing gameplay stats.
+    function recordMoonMemoryExperience(sceneId, scene, choice, episodeAnalysis, isRandomEnc, isWorldEvent) {
+      if (!window.MoonMemoryCore || !scene || !choice) return;
+      const effects = choice.effects || {};
+      const impactSignals = [
+        Math.abs(Number(effects.spirit) || 0) >= 8,
+        Math.abs(Number(effects.awareness) || 0) >= 2,
+        Boolean(choice.playerInsight),
+        Boolean(effects.addTruth || effects.addTruth2),
+        Boolean(choice.check)
+      ].filter(Boolean).length;
+      const characterRelated = Boolean(isRandomEnc);
+      const memoryType = impactSignals >= 4 || choice.playerInsight || effects.addTruth || effects.addTruth2
+        ? 'significant'
+        : characterRelated ? 'relationship' : 'ambient';
+      const themeMap = [
+        ['wisdom', 'การทำความเข้าใจ'],
+        ['empathy', 'การรับฟังและความสัมพันธ์'],
+        ['courage', 'การเผชิญหน้ากับความเปลี่ยนแปลง'],
+        ['awareness', 'การตระหนักรู้']
+      ];
+      const possibleThemes = themeMap.filter(([key]) => Number(effects[key]) > 0).map(([, label]) => label);
+      const perceptionSource = Array.isArray(scene.paragraphs) ? scene.paragraphs.slice(0, 2).join(' ') : '';
+      const interpretation = episodeAnalysis && episodeAnalysis.text
+        ? String(episodeAnalysis.text)
+        : String(choice.log || choice.label || 'มูน่าได้พบประสบการณ์ใหม่');
+      const runId = getCurrentMemoryRunId();
+      const choiceStep = Array.isArray(state.episodeAnalyses) ? state.episodeAnalyses.length : 1;
+      const eventKey = ['run', runId, choiceStep, sceneId, stableMemoryHash(choice.label || choice.log || '')].join(':');
+      window.MoonMemoryCore.record({
+        eventKey: eventKey,
+        type: memoryType,
+        runId: runId,
+        sceneId: String(sceneId || ''),
+        eventTitle: String(scene.title || sceneId || 'เหตุการณ์ระหว่างทาง'),
+        eventKind: isRandomEnc ? 'character_encounter' : isWorldEvent ? 'world_event' : 'story_scene',
+        choice: String(choice.label || ''),
+        action: String(choice.log || ''),
+        relatedCharacters: characterRelated ? [{ id: String(sceneId), name: String(scene.title || sceneId) }] : [],
+        relatedEvents: [String(sceneId || '')],
+        context: {
+          chapter: String(scene.chapter || ''),
+          location: String(scene.location || ''),
+          mood: String(scene.mood || ''),
+          perception: perceptionSource.slice(0, 900)
+        },
+        emotionalSignificance: Math.min(5, impactSignals),
+        previousInterpretation: '',
+        currentInterpretation: interpretation.slice(0, 1800),
+        perspectives: {
+          moona: {
+            perception: String(scene.mood || perceptionSource).slice(0, 900),
+            interpretation: interpretation.slice(0, 1800)
+          },
+          player: {
+            choice: String(choice.label || '').slice(0, 300),
+            reflection: choice.playerInsight ? interpretation.slice(0, 1800) : ''
+          }
+        },
+        identityImpact: {
+          potentialThemes: possibleThemes,
+          note: possibleThemes.length
+            ? 'บันทึกเป็นประเด็นที่อาจมีความหมายต่อมุมมองของมูน่า ยังไม่ถือเป็นข้อสรุปเกี่ยวกับตัวตน'
+            : 'ยังไม่มีเหตุผลเพียงพอที่จะสรุปว่าประสบการณ์นี้เปลี่ยนตัวตนของมูน่า',
+          moona: {
+            potentialThemes: possibleThemes,
+            note: 'เป็นประเด็นที่มูน่าอาจนำไปทบทวน ไม่ใช่การเปลี่ยนบุคลิกโดยอัตโนมัติ'
+          },
+          player: {
+            potentialThemes: [],
+            note: 'ไม่อนุมานบุคลิกหรือแรงจูงใจของผู้เล่นจากการเลือกครั้งเดียว'
+          }
+        },
+        relationshipImpact: characterRelated ? {
+          kind: 'shared_experience',
+          note: String(choice.log || choice.label || 'มีประสบการณ์ร่วมกัน').slice(0, 240)
+        } : null,
+        behaviorPattern: memoryActionTone(choice),
+        status: 'active'
+      });
     }
 
     function advanceLostMemory(evidence) {
@@ -8282,6 +8369,9 @@ function advanceToMainScene(nextId) {
     }
 
     let state = loadState();
+    if (window.MoonMemoryCore) window.MoonMemoryCore.migrateLegacy(loadMoonMemory());
+    if (window.MoonMemoryCore) window.MoonMemoryCore.migrateEpisodeAnalyses(state.episodeAnalyses, getCurrentMemoryRunId());
+    if (window.MoonMemoryCore) window.MoonMemoryCore.migrateCoreRecords(window.MoonMemoryCore.getSnapshot().records);
 
     // 5. UI Helpers
     function showToast(msg) {
@@ -8941,6 +9031,24 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         return;
       }
 
+
+      if (window.MoonMemoryCore && typeof window.MoonMemoryCore.recordChoice === 'function') {
+        const choiceSave = window.MoonMemoryCore.recordChoice({
+          runId: getCurrentMemoryRunId(),
+          step: (Array.isArray(state.episodeAnalyses) ? state.episodeAnalyses.length : 0) + 1,
+          sceneId: state.sceneId,
+          sceneTitle: scene.title || state.sceneId,
+          chapter: scene.chapter || state.currentChapterTitle || '',
+          location: scene.location || '',
+          optionIndex: idx,
+          choiceLabel: ch.label || '',
+          action: ch.log || '',
+          effects: ch.effects || {},
+          source: 'gameplay'
+        });
+        if (!choiceSave.saved) showToast('บันทึกประวัติตัวเลือกไม่สำเร็จ พื้นที่จัดเก็บอาจเต็ม');
+      }
+
       recordNarrativeMemory(state.sceneId, scene, ch, isRandomEnc, isWorldEvent);
 
       if (ch.costStar) {
@@ -9021,6 +9129,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       if (!Array.isArray(state.episodeAnalyses)) state.episodeAnalyses = [];
       const epAnalysis = buildEpisodeAnalysis(scene, ch, isRandomEnc, isWorldEvent, state.episodeAnalyses.length + 1, state);
       state.episodeAnalyses.push(epAnalysis);
+      recordMoonMemoryExperience(state.sceneId, scene, ch, epAnalysis, isRandomEnc, isWorldEvent);
 
       if (ch.playerInsight) {
         state.reflections.push({ title: epAnalysis.title, text: epAnalysis.text });
