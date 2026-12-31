@@ -1,0 +1,24 @@
+name: Moon's Memory Core tests
+
+on:
+  push:
+    branches:
+      - feature/moons-memory-core
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  memory-core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Moon's Memory Core tests
+        run: node --test tests/moon-memory-core.test.js
+      - name: Check JavaScript syntax
+        run: |
+          node --check js/moon-memory-core.js
+          node --check js/app.js
