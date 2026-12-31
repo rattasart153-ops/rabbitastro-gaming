@@ -7830,6 +7830,70 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       }
     }
 
+
+    // Moon's Memory Core: records experience and interpretation without changing gameplay stats.
+    function recordMoonMemoryExperience(sceneId, scene, choice, episodeAnalysis, isRandomEnc, isWorldEvent) {
+      if (!window.MoonMemoryCore || !scene || !choice) return;
+      const effects = choice.effects || {};
+      const impactSignals = [
+        Math.abs(Number(effects.spirit) || 0) >= 8,
+        Math.abs(Number(effects.awareness) || 0) >= 2,
+        Boolean(choice.playerInsight),
+        Boolean(effects.addTruth || effects.addTruth2),
+        Boolean(choice.check)
+      ].filter(Boolean).length;
+      const characterRelated = Boolean(isRandomEnc);
+      const memoryType = impactSignals >= 4 || choice.playerInsight || effects.addTruth || effects.addTruth2
+        ? 'significant'
+        : characterRelated ? 'relationship' : 'ambient';
+      const themeMap = [
+        ['wisdom', 'การทำความเข้าใจ'],
+        ['empathy', 'การรับฟังและความสัมพันธ์'],
+        ['courage', 'การเผชิญหน้ากับความเปลี่ยนแปลง'],
+        ['awareness', 'การตระหนักรู้']
+      ];
+      const possibleThemes = themeMap.filter(([key]) => Number(effects[key]) > 0).map(([, label]) => label);
+      const perceptionSource = Array.isArray(scene.paragraphs) ? scene.paragraphs.slice(0, 2).join(' ') : '';
+      const interpretation = episodeAnalysis && episodeAnalysis.text
+        ? String(episodeAnalysis.text)
+        : String(choice.log || choice.label || 'มูน่าได้พบประสบการณ์ใหม่');
+      const runId = getCurrentMemoryRunId();
+      const eventKey = ['run', runId, sceneId, stableMemoryHash(choice.label || choice.log || '')].join(':');
+      window.MoonMemoryCore.record({
+        eventKey: eventKey,
+        type: memoryType,
+        runId: runId,
+        sceneId: String(sceneId || ''),
+        eventTitle: String(scene.title || sceneId || 'เหตุการณ์ระหว่างทาง'),
+        eventKind: isRandomEnc ? 'character_encounter' : isWorldEvent ? 'world_event' : 'story_scene',
+        choice: String(choice.label || ''),
+        action: String(choice.log || ''),
+        relatedCharacters: characterRelated ? [{ id: String(sceneId), name: String(scene.title || sceneId) }] : [],
+        relatedEvents: [String(sceneId || '')],
+        context: {
+          chapter: String(scene.chapter || ''),
+          location: String(scene.location || ''),
+          mood: String(scene.mood || ''),
+          perception: perceptionSource.slice(0, 900)
+        },
+        emotionalSignificance: Math.min(5, impactSignals),
+        previousInterpretation: '',
+        currentInterpretation: interpretation.slice(0, 1800),
+        identityImpact: {
+          potentialThemes: possibleThemes,
+          note: possibleThemes.length
+            ? 'บันทึกเป็นประเด็นที่อาจมีความหมายต่อมุมมองของมูน่า ยังไม่ถือเป็นข้อสรุปเกี่ยวกับตัวตน'
+            : 'ยังไม่มีเหตุผลเพียงพอที่จะสรุปว่าประสบการณ์นี้เปลี่ยนตัวตนของมูน่า'
+        },
+        relationshipImpact: characterRelated ? {
+          kind: 'shared_experience',
+          note: String(choice.log || choice.label || 'มีประสบการณ์ร่วมกัน').slice(0, 240)
+        } : null,
+        behaviorPattern: memoryActionTone(choice),
+        status: 'active'
+      });
+    }
+
     function advanceLostMemory(evidence) {
       const data = loadLostMemory();
       const runId = getCurrentMemoryRunId();
@@ -8282,6 +8346,7 @@ function advanceToMainScene(nextId) {
     }
 
     let state = loadState();
+    if (window.MoonMemoryCore) window.MoonMemoryCore.migrateLegacy(loadMoonMemory());
 
     // 5. UI Helpers
     function showToast(msg) {
@@ -9021,6 +9086,7 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
       if (!Array.isArray(state.episodeAnalyses)) state.episodeAnalyses = [];
       const epAnalysis = buildEpisodeAnalysis(scene, ch, isRandomEnc, isWorldEvent, state.episodeAnalyses.length + 1, state);
       state.episodeAnalyses.push(epAnalysis);
+      recordMoonMemoryExperience(state.sceneId, scene, ch, epAnalysis, isRandomEnc, isWorldEvent);
 
       if (ch.playerInsight) {
         state.reflections.push({ title: epAnalysis.title, text: epAnalysis.text });
