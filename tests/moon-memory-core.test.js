@@ -65,3 +65,23 @@ test('backs up corrupted stored data before the next successful write', () => {
   assert.equal(h.data.get('moona_astrologer_rpg_moon_memory_core_v1_corrupt_backup'), '{broken');
   assert.equal(JSON.parse(h.data.get('moona_astrologer_rpg_moon_memory_core_v1')).records.length, 1);
 });
+
+test('keeps Moona and player perspectives separate without forcing identity change', () => {
+  const h = createHarness();
+  h.api.record({
+    eventKey: 'reciprocal',
+    type: 'significant',
+    perspectives: {
+      moona: { perception: 'มูน่าสังเกตเห็นความลังเล', interpretation: 'เธอยังไม่รีบตัดสิน' },
+      player: { choice: 'หยุดฟัง', reflection: 'ผู้เล่นเลือกเว้นจังหวะ' }
+    },
+    identityImpact: {
+      moona: { potentialThemes: ['การรับฟัง'], note: 'เป็นเพียงประเด็นที่อาจเติบโต' },
+      player: { potentialThemes: [], note: 'ยังไม่มีข้อสรุปเกี่ยวกับผู้เล่น' }
+    }
+  });
+  const item = h.api.getSnapshot().records[0];
+  assert.equal(item.perspectives.moona.interpretation, 'เธอยังไม่รีบตัดสิน');
+  assert.equal(item.perspectives.player.choice, 'หยุดฟัง');
+  assert.equal(item.identityImpact.player.note, 'ยังไม่มีข้อสรุปเกี่ยวกับผู้เล่น');
+});
