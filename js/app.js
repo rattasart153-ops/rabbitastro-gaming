@@ -8368,6 +8368,7 @@ function advanceToMainScene(nextId) {
     let state = loadState();
     if (window.MoonMemoryCore) window.MoonMemoryCore.migrateLegacy(loadMoonMemory());
     if (window.MoonMemoryCore) window.MoonMemoryCore.migrateEpisodeAnalyses(state.episodeAnalyses, getCurrentMemoryRunId());
+    if (window.MoonMemoryCore) window.MoonMemoryCore.migrateCoreRecords(window.MoonMemoryCore.getSnapshot().records);
 
     // 5. UI Helpers
     function showToast(msg) {
