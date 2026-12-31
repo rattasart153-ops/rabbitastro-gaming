@@ -3,6 +3,123 @@
 
   const STORAGE_KEY = 'moona_astrologer_rpg_moon_memory_core_v1';
   const BACKUP_KEY = STORAGE_KEY + '_corrupt_backup';
+  const CHOICE_HISTORY_KEY = STORAGE_KEY + '_choice_history_v1';
+  const CHOICE_HISTORY_BACKUP_KEY = CHOICE_HISTORY_KEY + '_corrupt_backup';
+  let choiceHistory = null;
+  let choiceHistoryCorruptRaw = null;
+
+  function emptyChoiceHistory() {
+    return { schemaVersion: 1, nextSequence: 1, choices: [], migrations: {}, createdAt: nowIso(), updatedAt: nowIso() };
+  }
+  function normalizeChoiceHistory(value) {
+    const source = value && typeof value === 'object' ? value : {};
+    const choices = Array.isArray(source.choices) ? source.choices.filter(item => item && typeof item === 'object').map(item => ({
+      id: cleanText(item.id, 140),
+      sequence: Math.max(1, Number(item.sequence) || 1),
+      runId: Math.max(1, Number(item.runId) || 1),
+      step: Math.max(1, Number(item.step) || 1),
+      sceneId: cleanText(item.sceneId, 140),
+      sceneTitle: cleanText(item.sceneTitle, 220),
+      chapter: cleanText(item.chapter, 180),
+      location: cleanText(item.location, 180),
+      optionIndex: Math.max(0, Number(item.optionIndex) || 0),
+      choiceLabel: cleanText(item.choiceLabel, 500),
+      action: cleanText(item.action, 700),
+      effects: item.effects && typeof item.effects === 'object' ? item.effects : {},
+      source: cleanText(item.source || 'gameplay', 40),
+      selectedAt: cleanText(item.selectedAt, 40) || nowIso()
+    })) : [];
+    const maxSequence = choices.reduce((max, item) => Math.max(max, item.sequence), 0);
+    return {
+      schemaVersion: 1,
+      nextSequence: Math.max(maxSequence + 1, Number(source.nextSequence) || 1),
+      choices: choices,
+      migrations: source.migrations && typeof source.migrations === 'object' ? source.migrations : {},
+      createdAt: cleanText(source.createdAt, 40) || nowIso(),
+      updatedAt: cleanText(source.updatedAt, 40) || nowIso()
+    };
+  }
+  function readChoiceHistory() {
+    try {
+      const raw = root.localStorage.getItem(CHOICE_HISTORY_KEY);
+      if (!raw) return emptyChoiceHistory();
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.choices)) throw new Error('Invalid choice history');
+      return normalizeChoiceHistory(parsed);
+    } catch (_) {
+      try { choiceHistoryCorruptRaw = root.localStorage.getItem(CHOICE_HISTORY_KEY); } catch (_) { choiceHistoryCorruptRaw = null; }
+      return emptyChoiceHistory();
+    }
+  }
+  function persistChoiceHistory() {
+    try {
+      if (choiceHistoryCorruptRaw) {
+        if (!root.localStorage.getItem(CHOICE_HISTORY_BACKUP_KEY)) root.localStorage.setItem(CHOICE_HISTORY_BACKUP_KEY, choiceHistoryCorruptRaw);
+        choiceHistoryCorruptRaw = null;
+      }
+      choiceHistory.updatedAt = nowIso();
+      root.localStorage.setItem(CHOICE_HISTORY_KEY, JSON.stringify(choiceHistory));
+      return true;
+    } catch (_) { return false; }
+  }
+  choiceHistory = readChoiceHistory();
+
+  function recordChoice(input) {
+    if (!input || typeof input !== 'object') return { created: false, saved: false, reason: 'invalid' };
+    const sequence = choiceHistory.nextSequence++;
+    const choice = {
+      id: 'choice-' + sequence,
+      sequence: sequence,
+      runId: Math.max(1, Number(input.runId) || 1),
+      step: Math.max(1, Number(input.step) || 1),
+      sceneId: cleanText(input.sceneId, 140),
+      sceneTitle: cleanText(input.sceneTitle, 220),
+      chapter: cleanText(input.chapter, 180),
+      location: cleanText(input.location, 180),
+      optionIndex: Math.max(0, Number(input.optionIndex) || 0),
+      choiceLabel: cleanText(input.choiceLabel, 500),
+      action: cleanText(input.action, 700),
+      effects: input.effects && typeof input.effects === 'object' ? input.effects : {},
+      source: cleanText(input.source || 'gameplay', 40),
+      selectedAt: cleanText(input.selectedAt, 40) || nowIso()
+    };
+    choiceHistory.choices.push(choice);
+    const saved = persistChoiceHistory();
+    return { created: true, saved: saved, choice: JSON.parse(JSON.stringify(choice)) };
+  }
+
+  function migrateEpisodeAnalyses(analyses, runId) {
+    if (choiceHistory.migrations.episodeAnalysesV1) return { migrated: 0, skipped: true };
+    let migrated = 0;
+    (Array.isArray(analyses) ? analyses : []).forEach((item, index) => {
+      if (!item || typeof item !== 'object') return;
+      const step = Math.max(1, Number(item.step) || index + 1);
+      const id = 'legacy-episode-' + Math.max(1, Number(runId) || 1) + '-' + step;
+      if (choiceHistory.choices.some(choice => choice.id === id)) return;
+      const sequence = choiceHistory.nextSequence++;
+      choiceHistory.choices.push({
+        id: id, sequence: sequence,
+        runId: Math.max(1, Number(runId) || 1), step: step,
+        sceneId: cleanText(item.sceneId, 140),
+        sceneTitle: cleanText(item.sceneTitle, 220),
+        chapter: '', location: '',
+        optionIndex: 0,
+        choiceLabel: cleanText(item.choiceLabel, 500),
+        action: cleanText(item.text, 700),
+        effects: {}, source: 'legacy_episode_analysis',
+        selectedAt: cleanText(item.createdAt, 40) || nowIso()
+      });
+      migrated++;
+    });
+    choiceHistory.migrations.episodeAnalysesV1 = true;
+    const saved = persistChoiceHistory();
+    return { migrated: migrated, skipped: false, saved: saved };
+  }
+
+  function getChoiceHistory() {
+    return JSON.parse(JSON.stringify(choiceHistory));
+  }
+
   const MAX_RECORDS = 1000;
   const MAX_KEYS = 1500;
   let corruptRaw = null;
@@ -264,6 +381,10 @@
 
   root.MoonMemoryCore = {
     key: STORAGE_KEY,
+    choiceHistoryKey: CHOICE_HISTORY_KEY,
+    recordChoice: recordChoice,
+    migrateEpisodeAnalyses: migrateEpisodeAnalyses,
+    getChoiceHistory: getChoiceHistory,
     record: record,
     migrateLegacy: migrateLegacy,
     getSnapshot: getSnapshot,
