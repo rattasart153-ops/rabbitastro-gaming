@@ -8367,6 +8367,7 @@ function advanceToMainScene(nextId) {
 
     let state = loadState();
     if (window.MoonMemoryCore) window.MoonMemoryCore.migrateLegacy(loadMoonMemory());
+    if (window.MoonMemoryCore) window.MoonMemoryCore.migrateEpisodeAnalyses(state.episodeAnalyses, getCurrentMemoryRunId());
 
     // 5. UI Helpers
     function showToast(msg) {
@@ -9024,6 +9025,24 @@ function choiceRequirementState(ch, scene){if(scene && (RANDOM_ENCOUNTERS[state.
         AudioEngine.warn();
         showToast(`ต้องมีเศษเสี้ยวสัจธรรมอย่างน้อย ${ch.requireTruths} ชิ้นก่อนนะ`);
         return;
+      }
+
+
+      if (window.MoonMemoryCore && typeof window.MoonMemoryCore.recordChoice === 'function') {
+        const choiceSave = window.MoonMemoryCore.recordChoice({
+          runId: getCurrentMemoryRunId(),
+          step: (Array.isArray(state.episodeAnalyses) ? state.episodeAnalyses.length : 0) + 1,
+          sceneId: state.sceneId,
+          sceneTitle: scene.title || state.sceneId,
+          chapter: scene.chapter || state.currentChapterTitle || '',
+          location: scene.location || '',
+          optionIndex: idx,
+          choiceLabel: ch.label || '',
+          action: ch.log || '',
+          effects: ch.effects || {},
+          source: 'gameplay'
+        });
+        if (!choiceSave.saved) showToast('บันทึกประวัติตัวเลือกไม่สำเร็จ พื้นที่จัดเก็บอาจเต็ม');
       }
 
       recordNarrativeMemory(state.sceneId, scene, ch, isRandomEnc, isWorldEvent);
