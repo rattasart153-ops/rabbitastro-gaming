@@ -54,7 +54,25 @@
       relatedMemoryIds: uniqueStrings(record.relatedMemoryIds, 12),
       identityImpact: {
         potentialThemes: uniqueStrings(identity.potentialThemes, 12),
-        note: cleanText(identity.note, 500)
+        note: cleanText(identity.note, 500),
+        moona: {
+          potentialThemes: uniqueStrings(identity.moona && identity.moona.potentialThemes, 12),
+          note: cleanText(identity.moona && identity.moona.note, 500)
+        },
+        player: {
+          potentialThemes: uniqueStrings(identity.player && identity.player.potentialThemes, 12),
+          note: cleanText(identity.player && identity.player.note, 500)
+        }
+      },
+      perspectives: {
+        moona: {
+          perception: cleanText(record.perspectives && record.perspectives.moona && record.perspectives.moona.perception, 900),
+          interpretation: cleanText(record.perspectives && record.perspectives.moona && record.perspectives.moona.interpretation, 1800)
+        },
+        player: {
+          choice: cleanText(record.perspectives && record.perspectives.player && record.perspectives.player.choice, 300),
+          reflection: cleanText(record.perspectives && record.perspectives.player && record.perspectives.player.reflection, 1800)
+        }
       },
       relationshipImpact: relationship ? {
         kind: cleanText(relationship.kind, 80),
@@ -140,6 +158,7 @@
       currentInterpretation: currentInterpretation,
       relatedMemoryIds: links.map(item => item.id),
       identityImpact: input.identityImpact,
+      perspectives: input.perspectives,
       relationshipImpact: input.relationshipImpact,
       behaviorPattern: input.behaviorPattern,
       status: previous && previous.currentInterpretation !== currentInterpretation ? 'reinterpreted' : input.status,
@@ -151,7 +170,10 @@
     store.recordKeys = uniqueStrings(store.recordKeys, MAX_KEYS);
     if (store.records.length > MAX_RECORDS) {
       const removable = store.records.findIndex(item => item.type === 'ambient');
-      store.records.splice(removable >= 0 ? removable : 0, 1);
+      const removed = store.records.splice(removable >= 0 ? removable : 0, 1)[0];
+      if (removed) store.records.forEach(item => {
+        item.relatedMemoryIds = item.relatedMemoryIds.filter(id => id !== removed.id);
+      });
     }
     return record;
   }
