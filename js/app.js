@@ -7751,7 +7751,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       const ids = getHiddenWitnessIds(sceneId, scene);
       if (!ids.length) return;
       const runId = getCurrentMemoryRunId();
-      const key = 'witness:' + runId + ':' + sceneId;
+      const actionKey = stableMemoryHash(String(choice && (choice.label || choice.log) || ''));\n      const key = 'witness:' + runId + ':' + sceneId + ':' + actionKey;
       const moon = loadMoonMemory();
       const lost = loadLostMemory();
       if (moon.recordKeys.includes(key) || lost.recordKeys.includes(key)) return;
@@ -7800,7 +7800,7 @@ daily_rest:{chapter:'พักระหว่างวัน • เส้นท
       const moon = loadMoonMemory();
       const p = moon.characters[sceneId];
       const runId = getCurrentMemoryRunId();
-      const key = 'direct:' + runId + ':' + sceneId;
+      const actionKey = stableMemoryHash(String(choice && (choice.label || choice.log) || ''));\n      const key = 'direct:' + runId + ':' + sceneId + ':' + actionKey;
       if (moon.recordKeys.includes(key)) return;
       const evidence = memoryEvidence(choice, scene);
       const text = String(choice && choice.log || choice && choice.label || 'มูน่าเลือกอยู่ข้างเขา').slice(0, 180);
