@@ -120,6 +120,36 @@
     return JSON.parse(JSON.stringify(choiceHistory));
   }
 
+  function migrateCoreRecords(records) {
+    if (choiceHistory.migrations.memoryCoreRecordsV1) return { migrated: 0, skipped: true };
+    let migrated = 0;
+    (Array.isArray(records) ? records : []).forEach(record => {
+      const context = record && record.context && typeof record.context === 'object' ? record.context : {};
+      if (!record || (!context.choice && !context.action)) return;
+      const id = 'legacy-core-' + hash(record.eventKey || record.id || migrated);
+      if (choiceHistory.choices.some(choice => choice.id === id)) return;
+      const sequence = choiceHistory.nextSequence++;
+      choiceHistory.choices.push({
+        id: id, sequence: sequence,
+        runId: Math.max(1, Number(context.runId) || 1),
+        step: sequence,
+        sceneId: cleanText(context.sceneId, 140),
+        sceneTitle: cleanText(context.eventTitle, 220),
+        chapter: cleanText(context.chapter, 180),
+        location: cleanText(context.location, 180),
+        optionIndex: 0,
+        choiceLabel: cleanText(context.choice, 500),
+        action: cleanText(context.action, 700),
+        effects: {}, source: 'legacy_memory_core',
+        selectedAt: cleanText(record.createdAt, 40) || nowIso()
+      });
+      migrated++;
+    });
+    choiceHistory.migrations.memoryCoreRecordsV1 = true;
+    const saved = persistChoiceHistory();
+    return { migrated: migrated, skipped: false, saved: saved };
+  }
+
   const MAX_RECORDS = 1000;
   const MAX_KEYS = 1500;
   let corruptRaw = null;
@@ -384,6 +414,7 @@
     choiceHistoryKey: CHOICE_HISTORY_KEY,
     recordChoice: recordChoice,
     migrateEpisodeAnalyses: migrateEpisodeAnalyses,
+    migrateCoreRecords: migrateCoreRecords,
     getChoiceHistory: getChoiceHistory,
     record: record,
     migrateLegacy: migrateLegacy,
